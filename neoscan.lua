@@ -14,7 +14,7 @@
 
 addon.name    = 'NeoScan';
 addon.author  = 'KS1985 (wide scan filter from filterscan by atom0s)';
-addon.version = '1.18.14';
+addon.version = '1.19.0';
 addon.desc    = 'Wide scan with a panel and a minimap: filter the list, mark NM placeholders, track mobs and HELM points.';
 addon.link    = '';
 
@@ -34,6 +34,7 @@ local incursion = require('core.incursion');
 local regime = require('core.regime');
 local timer  = require('core.timer');
 local lights = require('core.lights');
+local keys   = require('core.keys');
 local hunt   = require('core.hunt');
 local follow = require('core.follow');
 local marks  = require('ui.marks');
@@ -90,6 +91,15 @@ ashita.events.register('unload', 'neoscan_unload_cb', function ()
     habitat.save();
     pins.save();
     config.save();
+end);
+
+-- Keyboard shortcuts (Settings > Keyboard shortcuts)
+ashita.events.register('key_data', 'neoscan_key_cb', function (e)
+    local ok, blk = pcall(keys.on_key, e.key, e.down);
+    if (ok and blk) then e.blocked = true; end
+end);
+ashita.events.register('key_state', 'neoscan_key_state_cb', function (e)
+    pcall(keys.on_state, e.data_raw);
 end);
 
 ashita.events.register('xinput_state', 'neoscan_xstate_cb', function (e)

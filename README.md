@@ -64,6 +64,9 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
 - **Rounded habitats:** habitat areas are drawn with smooth curved outlines (switch in Settings > Habitats).
 - **Chimes:** one sound when a tracked placeholder comes into view, a brighter one for a tracked NM.
 - **Controller:** wide scan with a button of your choice, and the whole big map , with a button legend in its corner.
+- **Keyboard shortcuts:** set a key (with Ctrl, Alt or Shift if you like) for the big map, wide scan, the minimap,
+  Nearest, dropping a pin, stopping the guide line, the compass, markers and the settings (Settings > Keyboard
+  shortcuts). They do nothing while you type in the chat.
 
 ## Install
 

@@ -15,6 +15,7 @@ local md      = require('core.mapdata');
 local canvas  = require('ui.mapcanvas');
 local marks   = require('ui.marks');
 local pad     = require('core.pad');
+local keys    = require('core.keys');
 local C, u32, tip, tw = theme.C, theme.u32, theme.tip, theme.tw;
 
 local panel = {
@@ -1102,6 +1103,31 @@ local function tab_settings(W)
             imgui.Dummy({ W, 0 });
         end
 
+    end
+
+    if (fold('Keyboard shortcuts', 'keys')) then
+        imgui.PushTextWrapPos(imgui.GetCursorPosX() + W - 8);
+        imgui.TextColored(C.muted, 'Click Set, then press a key (Ctrl, Alt or Shift with it if you like). Esc cancels; Backspace clears it. Shortcuts do nothing while you type in the chat.');
+        imgui.PopTextWrapPos();
+        imgui.Spacing();
+        for _, a in ipairs(keys.ACTIONS) do
+            local rx, ry = imgui.GetCursorScreenPos();
+            local fh = math.max(imgui.GetFrameHeight(), theme.pill_h());
+            dl:AddText({ rx, ry + (fh - lh) / 2 }, u32(C.text), a[2]);
+            local learning = keys.listen == a[1];
+            local cur = keys.text(keys.get(a[1]));
+            local txt = learning and 'Press a key...' or (cur or 'Not set');
+            dl:AddText({ rx + W * 0.40, ry + (fh - lh) / 2 }, u32(learning and theme.NEON2 or (cur and C.acc or C.muted)), txt);
+            local sw2, cw2 = theme.pill_w('Set'), theme.pill_w('Clear');
+            local c1, h1 = theme.pill('##ns_kset_' .. a[1], 'Set', learning, rx + W - sw2 - cw2 - 6, ry);
+            if (h1) then tip(a[4] .. '\n\n' .. (learning and 'Press the key now (Esc: cancel). Click again to stop.' or 'Click, then press the key for it.')); end
+            if (c1) then if (learning) then keys.cancel(); else keys.learn(a[1]); end end
+            local c2, h2 = theme.pill('##ns_kclr_' .. a[1], 'Clear', false, rx + W - cw2, ry);
+            if (h2) then tip('No key for this.'); end
+            if (c2) then keys.clear(a[1]); end
+            imgui.SetCursorScreenPos({ rx, ry + fh + 8 });
+            imgui.Dummy({ W, 0 });
+        end
     end
 
     if (fold('Commands', 'commands', true)) then

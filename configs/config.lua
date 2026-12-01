@@ -131,6 +131,7 @@ local default_settings = T{
     helm_mining     = false;
     helm_excavation = false;
     helm_clamming   = false;
+    keybinds     = T{};        -- keyboard shortcuts: { [action] = { dik = scan code, ctrl, shift, alt } } (Settings > Keyboard shortcuts)
     helm_aliases = T{};        -- extra NPC names: { { n = 'lower-case name', k = 'mining' }, ... }
 };
 
