@@ -436,6 +436,7 @@ function bigmap.draw()
             -- strongly (picked in the Habitats list beside the map)
             bigmap._hab_here = nil;
             if (config.get('bigmap_habitat')) then
+                bigmap._hab_zone = zone;
                 local sel = bigmap.hab_sel(away);
                 local hn = habitat.names(zone);
                 -- an area against your level (here, not when looking at another zone): on another floor it's
@@ -1551,12 +1552,15 @@ end
 
 -- The picked habitat: habitat.selected on your own zone's map, bigmap.hab on another zone's
 function bigmap.hab_sel(away)
-    if (away) then return bigmap.hab; end
-    return habitat.selected;
+    local sel = away and bigmap.hab or habitat.selected;
+    -- (one picked in another zone, or since forgotten, picks nothing here: every area shows)
+    if (sel ~= nil and habitat.get(bigmap._hab_zone or 0, sel) == nil) then return nil; end
+    return sel;
 end
 
 -- The habitats saved for a zone, beside the map: click one to pick it (again to un-pick)
 function bigmap.draw_habitats(zone, W, away)
+    bigmap._hab_zone = zone;
     local names = habitat.names(zone);
     theme.section('Habitats in ' .. game.zone_name(zone), W);
     if (#names == 0) then

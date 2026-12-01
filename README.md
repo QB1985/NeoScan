@@ -21,7 +21,8 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
   tracked mobs and HELM points, everything the last scan found, and a mob's habitat.
 - **Habitats:** every mob you see leaves a mark where it stood. The big map's Habitats list fills in the area each one has been
   seen in, so you can look up where something spawns. Only the outline is kept: marks inside the area are forgotten.
-  Habitats are saved for every zone and can be looked at from anywhere on the big map.
+  Habitats are kept for good, for every zone, and can be looked at from anywhere on the big map. Reset them in
+  Settings > Habitats (this zone, or every zone).
 - **Pins:** mark any spot yourself. Right-click the big map, "Drop a pin here" (or `/nscan pin [name]` where you
   stand). Each pin has a name, a colour and an icon (right-click it to change them). Pins show on the minimap, the
   big map, the compass, and over the game when in range. Pins are kept in **sets**: tabs along the big map's top

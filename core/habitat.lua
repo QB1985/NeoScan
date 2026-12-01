@@ -50,16 +50,54 @@ end
 function habitat.load()
     db, grid, hulls = {}, {}, {};
     local f = file();
-    if (not ashita.fs.exists(f)) then return; end
-    local ok, res = pcall(function () return loadfile(f)(); end);
-    if (ok and type(res) == 'table') then db = res; else habitat.no_save = true; end
+    -- (a save cut short leaves the last good copy as habitat.lua.bak: used when habitat.lua can't be read)
+    for _, path in ipairs({ f, f .. '.bak' }) do
+        if (ashita.fs.exists(path)) then
+            local ok, res = pcall(function () return loadfile(path)(); end);
+            if (ok and type(res) == 'table') then
+                db = res;
+                if (path ~= f) then print('[NeoScan] habitat.lua could not be read; using the backup copy.'); end
+                return;
+            end
+        end
+    end
+    if (ashita.fs.exists(f)) then
+        habitat.no_save = true;                       -- don't overwrite what couldn't be read
+        print('[NeoScan] Could not read habitat.lua: habitats are not saved this session (the file was left as it was).');
+    end
 end
 
+-- Kept for good: written whole to a new file, the old one kept as .bak, then swapped in
 function habitat.save()
     if (habitat.no_save) then return; end
-    zd.write_file(file(), '-- NeoScan habitats: where each mob has been seen. [zoneId] = { [name] = { pts = { {x, y}, ... } } }\n', db);
+    local f = file();
+    local tmp = f .. '.new';
+    if (not zd.write_file(tmp, '-- NeoScan habitats: where each mob has been seen. [zoneId] = { [name] = { pts = { {x, y}, ... } } }\n', db)) then return; end
+    if (ashita.fs.exists(f)) then
+        os.remove(f .. '.bak');
+        os.rename(f, f .. '.bak');
+    end
+    if (not os.rename(tmp, f)) then
+        -- (couldn't swap: write it in place)
+        zd.write_file(f, '-- NeoScan habitats: where each mob has been seen. [zoneId] = { [name] = { pts = { {x, y}, ... } } }\n', db);
+        os.remove(tmp);
+    end
     dirty = false;
     last_save = os.clock();
+end
+
+-- Saved now if anything's new (on zoning, so nothing waits on the timer)
+function habitat.flush()
+    if (dirty) then habitat.save(); end
+end
+
+-- Forget every habitat, in every zone
+function habitat.forget_all()
+    db, grid, hulls = {}, {}, {};
+    habitat.selected = nil;
+    dirty = true;
+    habitat.rev = habitat.rev + 1;
+    habitat.save();
 end
 
 -- Triangles between a set of points (Delaunay, Bowyer-Watson): { { i, j, k }, ... } by point number

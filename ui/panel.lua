@@ -1068,6 +1068,16 @@ local function tab_settings(W)
             'Marks further apart than this are not joined: separate camps\nstay separate and gaps stay open. Smaller = tighter areas.');
         theme.row_switch('##ns_hrd', 'Rounded outlines', 'habitat_round', 'Draw the areas with smooth, curved edges\ninstead of straight lines between the marks.');
         theme.row_switch('##ns_hon', 'Mark where mobs are seen', 'habitat_on', 'Every mob in view (and every one a scan finds) leaves a mark\nwhere it stood; the big map\'s Habitats list draws the areas.');
+        imgui.TextColored(C.muted, 'Habitats are kept for good, in every zone, until you reset them.');
+        local bw = math.floor((W - 8) / 2);
+        local bx, by = imgui.GetCursorScreenPos();
+        armed_button('##ns_hab_rz', 'Reset this zone', 'hab_zone', 'Forget every habitat in ' .. game.zone_name(zd.zone) .. '.', bw,
+            function () habitat.forget(zd.zone, nil); say('Forgot every habitat in ' .. game.zone_name(zd.zone) .. '.'); end);
+        imgui.SetCursorScreenPos({ bx + bw + 8, by });
+        armed_button('##ns_hab_ra', 'Reset all habitats', 'hab_all', 'Forget every habitat in every zone.', bw,
+            function () habitat.forget_all(); say('Forgot every habitat in every zone.'); end);
+        imgui.SetCursorScreenPos({ bx, by + theme.pill_h() + 8 });
+        imgui.Dummy({ W, 0 });
 
     end
 
