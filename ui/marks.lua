@@ -192,7 +192,10 @@ function marks.player(dl, cx, cy, fx, fy, s, col)
 end
 
 -- A tooltip: the first line in the marker's colour, the rest softer
+-- marks.tip_at = { x, y }: show the next tooltips there (the big map's controller crosshair) instead of at the mouse
+marks.tip_at = nil;
 function marks.tip(lines, first_col)
+    if (marks.tip_at ~= nil) then imgui.SetNextWindowPos({ marks.tip_at[1] + 18, marks.tip_at[2] + 18 }, ImGuiCond_Always); end
     if (not theme.begin_tip()) then imgui.SetTooltip(theme.safe(table.concat(lines, '\n'))); return; end
     for i, l in ipairs(lines) do
         local c = (i == 1) and (first_col or { 1, 1, 1 }) or { 0.80, 0.79, 0.88, 0.85 };

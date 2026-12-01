@@ -776,7 +776,8 @@ function bigmap.draw()
                 bigmap.draw_legend(dl, cx0 + 8, cy0 + h_ - 8, w - 20);
             end
 
-            -- the tooltip for whatever is under the mouse
+            -- the tooltip for whatever is under the mouse (or the controller's crosshair, beside it)
+            marks.tip_at = aiming and { mx, my } or nil;
             if (hover == nil and bigmap._hab_here ~= nil) then
                 marks.tip(bigmap._hab_here, marks.hue(bigmap._hab_here[1]));
             elseif (hover ~= nil) then
@@ -816,6 +817,7 @@ function bigmap.draw()
                     marks.tip(lines, hover.c);
                 end
             end
+            marks.tip_at = nil;
 
             -- the sidebar: wide scan, then the zone's mobs or the last scan's results
             if (side > 0) then
