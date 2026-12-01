@@ -9,8 +9,7 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
   still work too.
 - **Every mob in the zone**, read from the game's own zone file. Custom mobs are included as well: names you add,
   and names a wide scan finds that aren't in the zone file (mobs the server spawns itself).
-- **HELM points** (Harvesting, Logging, Mining, Excavation, Clamming) are recorded as you pass them, the same as
-  in NeoHelm. They sit at the top of the zone list with their own WATCH ticks.
+- **HELM points** (Harvesting, Logging, Mining, Excavation, Clamming) are recorded as you pass them. They sit at the top of the zone list with their own WATCH ticks.
 - **Placeholders:** right-click a name, or one of its spawns, and pick **Placeholder for...**. Placeholder names
   get a flowing colour effect and *(PH NM name)* after them.
 - **NMs** stand out in their own colour with an NM tag. If MobDB is installed, NeoScan already knows which names
@@ -67,10 +66,6 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
 ## Install
 
 Copy the `neoscan` folder into `Vanacore\addons\ashita\`, then `/addon load neoscan`.
-Unload **filterscan** and **NeoHelm**, and take them out of your startup script, because NeoScan does both jobs now.
-The HELM points NeoHelm recorded are brought over automatically the first time.
-YunaUI isn't needed: NeoScan carries its own copies of the map font, the minimap's soft-fade backdrop and the
-player arrow.
 
 ## The minimap
 
@@ -173,7 +168,7 @@ The big map opens by itself while the game's map is open (and closes with it), o
 ## Files
 
 - `config\addons\neoscan\zones.lua`: custom mobs, placeholders, NM marks, and WATCH ticks (scan / track) per zone.
-- `config\addons\neoscan\points.lua`: recorded HELM points (first filled from NeoHelm's `points.lua`).
+- `config\addons\neoscan\points.lua`: recorded HELM points.
 - `config\addons\neoscan\habitat.lua`: where each mob has been seen (the outline of each area, for every zone).
 - `config\addons\neoscan\navmesh\<zone id>.nsn`: the navigation meshes for walkable paths, made from
   LandSandBoat's xiNavmeshes (GPL-2.0) with `tools\navconvert.py` (see the LICENSE there).
