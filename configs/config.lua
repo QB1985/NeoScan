@@ -111,6 +111,7 @@ local default_settings = T{
     compass_width = 520;
     compass_x    = 0;          -- pixels left / right of the middle
     compass_y    = 18;         -- pixels from the top
+    compass_locked = true;     -- the compass stays put (unlock: its padlock, shown when the mouse is over it, then drag it)
     compass_fov  = 180;        -- degrees the band covers
     compass_range = 200;       -- yalms at which a dot is at its smallest
     compass_mirror = false;    -- if east and west come out swapped

@@ -1024,6 +1024,7 @@ local function tab_settings(W)
         theme.row_switch('##ns_cp', 'Compass along the top', 'compass_on',
             'A strip with N / E / S / W where the camera faces, and a dot for each\ntracked mob: bigger the closer it is, hollow when only scanned.');
         if (config.get('compass_on')) then
+            theme.row_switch('##ns_cplk', 'Lock the compass in place', 'compass_locked', 'Off: drag the compass anywhere on screen.\n(Or use the padlock that shows when the mouse is over it.)');
             theme.row_slider('##ns_cpw', 'Compass width', 'compass_width', 240, 1400, 10, '%d px');
             theme.row_slider('##ns_cpy', 'From the top', 'compass_y', 0, 1200, 2, '%d px');
             theme.row_slider('##ns_cpx', 'Left / right', 'compass_x', -1000, 1000, 5, '%d px');

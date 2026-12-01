@@ -448,11 +448,92 @@ end
 
 -- The horizontal compass
 local CARD = { [0] = 'E', [45] = 'NE', [90] = 'N', [135] = 'NW', [180] = 'W', [225] = 'SW', [270] = 'S', [315] = 'SE' };
+-- Where the compass sits (its top left), with any drag in progress
+overlay.cdrag = nil;        -- { dx, dy } while it's being dragged
+function overlay.compass_rect(dw)
+    local W = tonumber(config.get('compass_width')) or 520;
+    local d = overlay.cdrag or { 0, 0 };
+    local x0 = math.floor((dw - W) / 2 + (tonumber(config.get('compass_x')) or 0) + d[1]);
+    local y0 = (tonumber(config.get('compass_y')) or 18) + d[2];
+    return x0, y0, W, 30;
+end
+
+-- A small padlock: shut (locked) or with its shackle open
+local function padlock(dl, x, y, shut, col)
+    local c = marks.U(col, 1);
+    local sh = RGBA(0, 0, 0, 0.7);
+    -- the shackle: a half circle over the body (lifted and swung to the right when open)
+    local cx, cy, r = x + 8, y + 7, 3.6;
+    if (not shut) then cx, cy = x + 11, y + 4.5; end
+    local pts = {};
+    for k = 0, 10 do
+        local a = math.pi + math.pi * (k / 10);
+        pts[#pts + 1] = { cx + r * math.cos(a), cy + r * math.sin(a) };
+    end
+    for pass = 1, 2 do
+        local col_, th = (pass == 1) and sh or c, (pass == 1) and 3.4 or 1.7;
+        for k = 1, #pts - 1 do dl:AddLine(pts[k], pts[k + 1], col_, th); end
+        dl:AddLine({ cx - r, cy }, { cx - r, cy + 2.5 }, col_, th);
+        if (shut) then dl:AddLine({ cx + r, cy }, { cx + r, cy + 2.5 }, col_, th); end
+    end
+    dl:AddRectFilled({ x + 2, y + 8 }, { x + 14, y + 16 }, sh, 2);
+    dl:AddRectFilled({ x + 3, y + 9 }, { x + 13, y + 15 }, c, 2);
+    dl:AddCircleFilled({ x + 8, y + 12 }, 1.3, sh, 8);
+end
+
+-- The compass's handle: while the mouse is over it, a padlock in its corner (click: lock / unlock), and
+-- unlocked, the band itself can be dragged. Locked, only the padlock takes the mouse - the rest of the
+-- band lets clicks through to the game.
+function overlay.compass_handle(dw)
+    local x0, y0, W, H = overlay.compass_rect(dw);
+    local mx, my = imgui.GetMousePos();
+    local over = mx >= x0 - 4 and mx <= x0 + W + 4 and my >= y0 - 4 and my <= y0 + H + 4;
+    local dragging = overlay.cdrag ~= nil;
+    if (not over and not dragging) then return; end
+    local locked = config.get('compass_locked') ~= false;
+    local ix, iy = x0 + W - 22, y0 + (H - 16) / 2;     -- (the padlock, at the band's right end)
+    local wx, wy, ww, wh = x0, y0, W, H;
+    if (locked) then wx, wy, ww, wh = ix - 3, iy - 3, 22, 22; end
+    imgui.SetNextWindowPos({ wx, wy });
+    imgui.SetNextWindowSize({ ww, wh });
+    imgui.PushStyleVar(ImGuiStyleVar_WindowPadding, { 0, 0 });
+    imgui.PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
+    local flags = bit.bor(ImGuiWindowFlags_NoDecoration, ImGuiWindowFlags_NoBackground, ImGuiWindowFlags_NoFocusOnAppearing,
+        ImGuiWindowFlags_NoNav, ImGuiWindowFlags_NoSavedSettings, ImGuiWindowFlags_NoMove);
+    if (imgui.Begin('##ns_compass_grip', true, flags)) then
+        local dl = imgui.GetWindowDrawList();
+        -- unlocked: the band is a handle (the padlock's corner left out)
+        if (not locked) then
+            imgui.SetCursorScreenPos({ x0, y0 });
+            imgui.InvisibleButton('##ns_compass_drag', { W - 26, H });
+            if (imgui.IsItemActivated()) then overlay._cstart = { mx, my }; end
+            if (imgui.IsItemActive() and overlay._cstart ~= nil) then
+                overlay.cdrag = { mx - overlay._cstart[1], my - overlay._cstart[2] };
+            elseif (overlay.cdrag ~= nil) then
+                -- let go: kept
+                local d = overlay.cdrag;
+                overlay.cdrag, overlay._cstart = nil, nil;
+                config.set('compass_x', (tonumber(config.get('compass_x')) or 0) + d[1]);
+                config.set('compass_y', math.max(0, (tonumber(config.get('compass_y')) or 18) + d[2]));
+            end
+            dl:AddRect({ x0 - 2, y0 - 2 }, { x0 + W + 2, y0 + H + 2 }, RGBA(1, 0.42, 0.72, (imgui.IsItemHovered() or imgui.IsItemActive()) and 0.55 or 0.3), 6, 0, 1.2);
+        end
+        imgui.SetCursorScreenPos({ ix, iy });
+        local cl = imgui.InvisibleButton('##ns_compass_lock', { 16, 16 });
+        local hv = imgui.IsItemHovered();
+        dl:AddRectFilled({ ix - 3, iy - 3 }, { ix + 19, iy + 19 }, RGBA(0.05, 0.04, 0.09, hv and 0.9 or 0.7), 5);
+        padlock(dl, ix, iy, locked, hv and { 1, 1, 1 } or { 0.85, 0.80, 0.95 });
+        if (hv) then theme.tip(locked and 'Locked in place: click to unlock and drag the compass' or 'Drag the compass where you like; click to lock it in place'); end
+        if (cl) then config.set('compass_locked', not locked); end
+    end
+    imgui.End();
+    imgui.PopStyleVar(2);
+end
+
 local function draw_compass(dl, dw, mobs, px, py, t)
     local W = tonumber(config.get('compass_width')) or 520;
     local H = 30;
-    local x0 = math.floor((dw - W) / 2 + (tonumber(config.get('compass_x')) or 0));
-    local y0 = tonumber(config.get('compass_y')) or 18;
+    local x0, y0 = overlay.compass_rect(dw);
     local fov = math.rad(tonumber(config.get('compass_fov')) or 180);
     local face = overlay.facing();
     local mid = x0 + W / 2;
@@ -576,6 +657,11 @@ function overlay.draw()
     end
     end_full();
 
+    -- its padlock (and, unlocked, its drag handle) while the mouse is over it
+    if (want_comp) then
+        local ok, err = pcall(overlay.compass_handle, dw);
+        if (not ok and not overlay._cherr) then overlay._cherr = true; print('[NeoScan] compass handle error: ' .. tostring(err)); end
+    end
     -- the compass's tooltip needs a window that takes the mouse: a small one over the band
     if (want_comp and overlay.compass_hover ~= nil) then
         local hv = overlay.compass_hover;
