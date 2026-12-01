@@ -131,6 +131,22 @@ function hunt.tick()
             hunt.why = 'No tracked targets in sight. Tick some, or wide scan.';
             local hp = hpin(zd.zone);
             if (hp ~= nil) then drop_pin(); end
+            -- nothing to go to: the line goes back to the incursion's guide (the rallying point, or the boss the
+            -- server named - which may not have spawned yet, so it isn't a target to go to)
+            if (pins.guide == nil) then
+                local d = hunt.displaced;
+                if (d ~= nil and d.zone == zd.zone and pins.get(d.zone, d.id) ~= nil) then
+                    pins.set_guide(d.zone, d.id);
+                else
+                    pcall(function ()
+                        local inc = require('core.incursion');
+                        if (inc.on and inc.zone == zd.zone and inc.objective_at ~= nil and config.get('inc_guide_boss') ~= false) then
+                            inc.guide_objective(zd.zone);
+                        end
+                    end);
+                end
+                hunt.displaced = nil;
+            end
             return;
         end
         hunt.idx, hunt.name, hunt.live, hunt.lost_t = m.i, m.n, m.live, nil;
@@ -156,7 +172,12 @@ function hunt.tick()
         if (type(c) == 'table') then p.c = { c[1], c[2], c[3] }; end
         pins.touch();
     end
-    if (pins.guide == nil or pins.guide.zone ~= zd.zone or pins.guide.id ~= p.id) then pins.set_guide(zd.zone, p.id); end
+    if (pins.guide == nil or pins.guide.zone ~= zd.zone or pins.guide.id ~= p.id) then
+        -- (taking the line from the incursion's guide: remembered, to hand it back when there's nothing to go to)
+        local g = pins.guide and pins.get(pins.guide.zone, pins.guide.id);
+        if (g ~= nil and g.inc) then hunt.displaced = { zone = pins.guide.zone, id = pins.guide.id }; end
+        pins.set_guide(zd.zone, p.id);
+    end
 end
 
 -- Zoning: start over in the new zone
