@@ -86,6 +86,7 @@ local default_settings = T{
     clear_on_zone = true;      -- leaving a zone clears its ticks (track & scan)
     inc_track    = true;       -- incursions: track the current phase's monsters and boss (without ticking them)
     inc_autoguide = true;      -- incursions: when a phase is done, guide to the next rallying point
+    inc_guide_bonus = true;    -- incursions: a bonus target is the target (and guided to) until it's done or runs out
     inc_guide_boss = true;     -- incursions: when the kills are done, guide to the phase's boss
     inc_say_kills = true;      -- incursions: a chat line with the count after each kill (when the server doesn't give one)
     inc_log      = true;       -- incursions: keep the incursion lines from the chat in incursion_chat.txt

@@ -277,6 +277,21 @@ function inc.bonus_left()
 end
 
 -- A guide to the bonus objective's square (on the map it names, else the one you're on)
+-- The bonus objective while it's on (not done, not run out), or nil
+function inc.bonus_active()
+    local b = inc.bonus;
+    if (b == nil or not inc.on or inc.zone ~= zd.zone) then return nil; end
+    if (b.until_t ~= nil and os.time() > b.until_t) then return nil; end
+    if (b.need ~= nil and (b.got or 0) >= b.need) then return nil; end
+    return b;
+end
+
+-- The bonus is the target until it's done or runs out (setting): nothing else takes the incursion's line meanwhile
+function inc.bonus_first()
+    local b = inc.bonus_active();
+    return b ~= nil and b.who ~= nil and config.get('inc_guide_bonus') ~= false;
+end
+
 function inc.guide_bonus(zid)
     local b = inc.bonus;
     if (b == nil or b.grid == nil) then return false; end
@@ -346,6 +361,8 @@ end
 function inc.guide_next()
     local d = inc.DATA[inc.zone];
     if (d == nil) then return; end
+    -- (a bonus target with a place: it's the target until it's done or runs out)
+    if (inc.bonus_first() and inc.bonus.grid ~= nil and inc.guide_bonus(inc.zone)) then return; end
     local ph = d.phases[inc.phase];
     if (ph == nil) then return; end
     if (ph.rally ~= nil and inc.guide_to(inc.zone, 'p' .. inc.phase .. 'rally', true)) then
@@ -445,7 +462,7 @@ local function kills_done()
     local d = inc.DATA[inc.zone];
     local ph = d and d.phases[inc.phase];
     inc.say(('Phase %d: kills done%s.'):fmt(inc.phase, (ph and ph.boss) and (' - the boss is ' .. ph.boss .. ((ph.at and (' (' .. ph.at[1] .. ', map ' .. ph.at[2] .. ')')) or '')) or ''));
-    if (config.get('inc_guide_boss') and ph and ph.boss) then inc.guide_to(inc.zone, 'p' .. inc.phase .. 'boss', true); end
+    if (config.get('inc_guide_boss') and ph and ph.boss and not inc.bonus_first()) then inc.guide_to(inc.zone, 'p' .. inc.phase .. 'boss', true); end
 end
 
 -- The phase's boss is down: on to the next phase (or done)
@@ -600,7 +617,8 @@ function inc.on_text(e)
                 if (ph ~= nil and ph.boss == nil) then ph.boss = who; end
                 inc.boss_up = true;
                 inc.objective_at = { who = who, grid = grid, map = mapn };
-                if (config.get('inc_guide_boss')) then inc.guide_objective(zid); end
+                -- (after the bonus, when one's on: guided there once it's done or runs out)
+                if (config.get('inc_guide_boss') and not inc.bonus_first()) then inc.guide_objective(zid); end
             end
         end
         -- "12/20" or "12 / 20"
@@ -636,9 +654,14 @@ local function bonus_end(zid, ok)
     if (b == nil) then return; end
     inc.bonus_last = { who = inc.bonus_label(b, true), ok = ok, t = os.time() };
     local g = pins.guided(zid);
-    if (g ~= nil and g.inc and g.bonus) then pins.set_guide(nil, nil); end
+    local was = g ~= nil and g.inc and g.bonus;
+    if (was) then pins.set_guide(nil, nil); end
     inc.bonus = nil;
     inc.rev = inc.rev + 1;
+    -- the line goes on to what's next: the boss, if the server has named it (Nearest, when on, finds the rest)
+    if (was and inc.on and inc.zone == zid) then
+        if (inc.objective_at ~= nil and config.get('inc_guide_boss')) then inc.guide_objective(zid); end
+    end
 end
 
 function inc.on_bonus(s, ls, zid)
@@ -661,6 +684,8 @@ function inc.on_bonus(s, ls, zid)
         end
         inc.bonus = b;
         inc.rev = inc.rev + 1;
+        -- it's the target from now until it's done or runs out: guided to its place, when it has one
+        if (b.who ~= nil and b.grid ~= nil and config.get('inc_guide_bonus') ~= false) then inc.guide_bonus(zid); end
         return;
     end
     -- done, failed, or ran out
@@ -696,7 +721,7 @@ function inc.sync_track()
     local key = 'off';
     if (inc.on and inc.zone == zd.zone and config.get('inc_track') ~= false) then
         local ph = (inc.DATA[inc.zone] or { phases = {} }).phases[inc.phase] or {};
-        if (inc.bonus ~= nil and os.time() > inc.bonus.until_t) then inc.bonus = nil; end
+        if (inc.bonus ~= nil and os.time() > inc.bonus.until_t) then bonus_end(inc.zone, false); end
         key = ('%d:%d:%s:%s:%s:%s:%s'):fmt(inc.zone, inc.phase, tostring(inc.boss_up), tostring(ph.boss), tostring(inc.objective_at and inc.objective_at.who),
             table.concat(inc.phase_mobs(), ','), tostring(inc.bonus and inc.bonus.who));
         if (inc.bonus ~= nil and inc.bonus.need ~= nil and (inc.bonus.got or 0) >= inc.bonus.need) then key = key .. ':got'; end

@@ -50,7 +50,9 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
   they are, as the game's own map does; it learns how from the game the first time you open `/map`). Right-click
   one on the big map, or **Guide** in the Pins tab, and the line follows them. `/nscan follow <name|off>`.
 - **Incursion bonus objectives** ("Defeat 5 War Lizard", "Defeat Venomous Bee at (K-11)", "Find the hidden chest")
-  are tracked with their count and time left, in the Incursion tab and under the minimap.
+  are tracked with their count and time left, in the Incursion tab and under the minimap. The bonus target is the
+  target until it's done or its time runs out: you're guided to the place the server names, and Nearest goes for it
+  before anything else (Incursion tab: **Bonus target first**).
 - **Training regime rewards:** the Regime tab also shows the last rewards, this session's totals (with a Reset), and
   any prowess gained in the zone. Targets whose quota is met are unticked until the regime starts over.
 - **Time remaining:** when an instance or event says in the chat how long you have (incursions, Limbus, Dynamis,

@@ -67,9 +67,47 @@ local function helm_hot(p)
     return ty ~= nil and helm.ticked(ty) and (s == 'active' or s == 'stale');
 end
 
+-- An incursion's bonus target, while it's on (until it's done or runs out): the name, lower case, and whether
+-- the server gave it a place to go to
+local function bonus()
+    local ok, inc = pcall(require, 'core.incursion');
+    if (not ok or not inc.bonus_first()) then return nil, false; end
+    return inc.bonus.who:lower(), inc.bonus.grid ~= nil;
+end
+
+-- The nearest of the bonus target's name: in view first, else where wide scan saw one lately
+local function nearest_bonus(px, py, who)
+    local best, bd = nil, math.huge;
+    local now = os.clock();
+    for i, m in pairs(scan.live) do
+        if (m.name:lower() == who and (hunt.dead[i] == nil or now - hunt.dead[i] > 30)) then
+            local d = (m.x - px) ^ 2 + (m.y - py) ^ 2;
+            if (d < bd) then best, bd = { i = i, n = m.name, x = m.x, y = m.y, live = true }, d; end
+        end
+    end
+    if (best ~= nil) then return best; end
+    local keep = (tonumber(config.get('scan_keep')) or 10) * 60;
+    local t = os.time();
+    for i, r in pairs(scan.results) do
+        if (r.name ~= nil and r.x ~= nil and r.name:lower() == who and t - (r.t or 0) <= keep
+                and (hunt.dead[i] == nil or now - hunt.dead[i] > 30)) then
+            local d = (r.x - px) ^ 2 + (r.y - py) ^ 2;
+            if (d < bd) then best, bd = { i = i, n = r.name, x = r.x, y = r.y, live = false }, d; end
+        end
+    end
+    return best;
+end
+
 -- The nearest tracked mob or HELM point: in view first, else one wide scan saw lately (or a point that's
--- probably still up)
+-- probably still up). An incursion's bonus target comes first while it's on: hold = true when there's none
+-- in sight but the server said where it is (so its guide leads, not another target)
 local function nearest(px, py)
+    local bw, placed = bonus();
+    if (bw ~= nil) then
+        local b = nearest_bonus(px, py, bw);
+        if (b ~= nil) then return b; end
+        if (placed) then return nil, true; end
+    end
     local best, bd = nil, math.huge;
     local now = os.clock();
     local function helm_pick(want)
@@ -150,6 +188,13 @@ function hunt.tick()
         end
     end
 
+    -- an incursion's bonus target is on: anything else we're on gives way to it
+    local bw = bonus();
+    if (bw ~= nil and hunt.name ~= nil and hunt.name:lower() ~= bw) then
+        local m, hold = nearest(px, py);
+        if ((m ~= nil and m.n:lower() == bw) or hold) then hunt.idx, hunt.hp, hunt.name = nil, nil, nil; end
+    end
+
     -- the one we're on: down, gone, or still there
     if (hunt.idx ~= nil) then
         local down = is_down(ent, hunt.idx, hunt.name);
@@ -171,7 +216,18 @@ function hunt.tick()
     end
 
     if (hunt.idx == nil and hunt.hp == nil) then
-        local m = nearest(px, py);
+        local m, hold = nearest(px, py);
+        if (m == nil and hold) then
+            -- the bonus target isn't in sight yet: its own guide leads (the place the server named)
+            hunt.why = 'Heading for the incursion\'s bonus target.';
+            if (hpin(zd.zone) ~= nil) then drop_pin(); end
+            local g = pins.guided(zd.zone);
+            if (g == nil or not (g.inc and g.bonus)) then
+                pcall(function () require('core.incursion').guide_bonus(zd.zone); end);
+            end
+            hunt.displaced = nil;
+            return;
+        end
         if (m == nil) then
             hunt.why = 'No tracked targets in sight. Tick some, or wide scan.';
             local hp = hpin(zd.zone);
@@ -180,7 +236,10 @@ function hunt.tick()
             -- server named - which may not have spawned yet, so it isn't a target to go to)
             if (pins.guide == nil) then
                 local d = hunt.displaced;
-                if (d ~= nil and d.zone == zd.zone and pins.get(d.zone, d.id) ~= nil) then
+                local dp = d and pins.get(d.zone, d.id);
+                -- (not back to a bonus target that's over)
+                if (dp ~= nil and dp.bonus and bonus() == nil) then dp = nil; end
+                if (d ~= nil and d.zone == zd.zone and dp ~= nil) then
                     pins.set_guide(d.zone, d.id);
                 else
                     pcall(function ()

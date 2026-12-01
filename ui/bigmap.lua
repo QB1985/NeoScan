@@ -1501,6 +1501,7 @@ function bigmap.draw_incursion(zone, W, px, py, pz)
         'Show the current phase\'s targets on the maps, compass and over them, like\ntracked mobs (the boss only, once the kills are done). Nothing is ticked.');
     theme.row_switch('##ns_inc_ag', 'Guide to the next rallying point', 'inc_autoguide',
         'When a phase is done, guide you (the line on the ground) to where the\nnext one starts: its rallying point, a Rallying Point in sight, or its boss.');
+    theme.row_switch('##ns_inc_gbo', 'Bonus target first', 'inc_guide_bonus', 'When a phase gives a bonus objective, its target is the one to go for\n(guided to the place the server names; Nearest picks it over the rest)\nuntil it\'s done or its time runs out.');
     theme.row_switch('##ns_inc_gb', 'Guide to the boss when the kills are done', 'inc_guide_boss', 'When a phase\'s kills are done, guide you to its boss.');
     theme.row_switch('##ns_inc_sk', 'Say the count after each kill', 'inc_say_kills', 'A chat line like "Phase 2: 12/20" (when the server gives no count of its own).');
 
