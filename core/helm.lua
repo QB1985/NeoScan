@@ -73,11 +73,13 @@ function helm.tracked(ty)
     return config.get('helm_' .. ty.key) == true or zd.is_track(ty.name);
 end
 
--- Ticked (WATCH) in this zone's list: what gets the on-screen markers and the Nearest guide. (Showing a
--- kind on the minimap in every zone doesn't make it a target.)
+-- Ticked in this zone's list: what gets the on-screen markers and the Nearest guide. (Showing a kind on
+-- the minimap in every zone doesn't make it a target by itself: with that on, the list's tick only
+-- switches wide scan, so a kind counts once it's tracked and ticked for either here.)
 function helm.ticked(ty)
     if (type(ty) == 'string') then ty = helm.BY_KEY[ty] or helm.BY_NAME[ty]; end
-    return ty ~= nil and zd.is_track(ty.name);
+    if (ty == nil or not helm.tracked(ty)) then return false; end
+    return zd.is_track(ty.name) or zd.is_scan(ty.name);
 end
 
 function helm.everywhere(ty) return config.get('helm_' .. ty.key) == true; end
