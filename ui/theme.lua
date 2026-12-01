@@ -198,8 +198,9 @@ function theme.pb_end()
         P.rects[P.group] = P.rect_now;
         if (P.active == P.group) then
             if (P.i > P.k) then P.i = math.max(1, P.k); end
-            P.fire = false;     -- (a press on nothing)
+            P.fire, P.xfire = false, false;     -- (a press on nothing)
         end
+        P.xnow = false;
     end
     P.group = nil;
 end
@@ -213,7 +214,14 @@ function theme.pb_item(x1, y1, x2, y2)
     if (P.scroll) then pcall(imgui.SetScrollHereY, 0.5); P.scroll = false; end
     local dl = imgui.GetWindowDrawList();
     dl:AddRect({ x1 - 3, y1 - 3 }, { x2 + 3, y2 + 3 }, u32({ NEON2[1], NEON2[2], NEON2[3], 0.55 + 0.35 * math.abs(math.sin(os.clock() * 4)) }), 8, 0, 2);
+    if (P.xfire) then P.xfire, P.xnow = false, true; end
     if (P.fire) then P.fire = false; return true; end
+    return false;
+end
+-- X on the control the cursor is on (just checked with pb_item): its right-click menu
+function theme.pb_x()
+    local P = theme.pb;
+    if (P.xnow) then P.xnow = false; return true; end
     return false;
 end
 -- The D-pad by place: up / down to the nearest control in the row above / below (the one most in line),

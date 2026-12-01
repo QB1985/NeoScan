@@ -177,6 +177,7 @@ function bigmap.input(action)
     elseif (action == 'a' or action == 'x') then
         if (panel.pad.menu ~= nil or bigmap.focus == 'list') then panel.pad_input(action);
         elseif ((bigmap.focus == 'top' or bigmap.focus == 'side') and action == 'a') then theme.pb_input('a');
+        elseif (bigmap.focus == 'side' and action == 'x') then theme.pb.xfire = true;      -- (a right click on it)
         elseif (bigmap.focus == 'map') then
             -- at the crosshair: A as a left click, X as a right click (done while the map is drawn). A held
             -- on a pin picks it up (the right stick carries it, letting go puts it down); a tap acts on release.
@@ -204,6 +205,18 @@ local function popup_begin()
     if (bigmap._close_popup) then bigmap._close_popup = nil; imgui.CloseCurrentPopup(); end
 end
 local function popup_end() theme.pb_end(); end
+-- The same, for a menu opened from inside the side list (whose own count goes on after it)
+local function popup_begin_in()
+    local P = theme.pb;
+    local saved = { P.group, P.k, P.rect_now };
+    popup_begin();
+    return saved;
+end
+local function popup_end_in(saved)
+    theme.pb_end();
+    local P = theme.pb;
+    P.group, P.k, P.rect_now = saved[1], saved[2], saved[3];
+end
 -- A menu line the controller can choose too
 local function pmenu(label, enabled)
     local x, y = imgui.GetCursorScreenPos();
@@ -229,6 +242,8 @@ end
 
 function bigmap.draw()
     panel.pad.on = false;
+    -- (a menu opened from the side list has closed: back to the row it was opened on)
+    if (not bigmap.popup_open and bigmap._ret_i ~= nil) then theme.pb.i = bigmap._ret_i; bigmap._ret_i = nil; end
     theme.pb.active = (bigmap.open and (bigmap.focus == 'top' or bigmap.focus == 'side')) and bigmap.focus or nil;
     if (bigmap.open and bigmap.popup_open) then theme.pb.active = 'popup'; end
     bigmap._popup_now = false;
@@ -1597,8 +1612,14 @@ function bigmap.draw_habitats(zone, W, away)
         dl:AddCircleFilled({ x + ind + 6, y + lh / 2 + 1 }, 4.5, marks.U(col, 0.95), 12);
         imgui.SetCursorScreenPos({ x + ind + 16, y });
         local clicked = imgui.Selectable(n .. '##nsbh_' .. n, sel == n);
-        -- (the controller: down from the tabs goes through the names, A picks)
+        -- (the controller: down from the tabs goes through the names, A picks, X is the right click)
         if (theme.pb_item(x, y - 1, x + W - 10, y + lh + 2)) then clicked = true; end
+        if (theme.pb_x()) then
+            bigmap._forget = n;
+            bigmap._ret_i = theme.pb.i;
+            bigmap._hab_menu_at = { x + 40, y + lh };
+            imgui.OpenPopup('##ns_bm_habctx');
+        end
         if (clicked) then
             local pick = (sel ~= n) and n or nil;
             if (away) then bigmap.hab = pick; else habitat.selected = pick; end
@@ -1607,21 +1628,30 @@ function bigmap.draw_habitats(zone, W, away)
         if (imgui.IsItemHovered() and rec and rec.last) then
             tip(('%s\nlast seen %s ago\nRight click to forget it'):fmt(n, game.ago(os.time() - rec.last)));
         end
-        if (imgui.IsItemClicked(1)) then bigmap._forget = n; imgui.OpenPopup('##ns_bm_habctx'); end
+        if (imgui.IsItemClicked(1)) then
+            bigmap._forget, bigmap._hab_menu_at = n, nil;
+            if (bigmap.focus == 'side') then bigmap._ret_i = theme.pb.i; end
+            imgui.OpenPopup('##ns_bm_habctx');
+        end
+    end
+    if (bigmap._hab_menu_at ~= nil) then
+        pcall(imgui.SetNextWindowPos, { bigmap._hab_menu_at[1], bigmap._hab_menu_at[2] }, ImGuiCond_Appearing or 8);
     end
     if (imgui.BeginPopup('##ns_bm_habctx')) then
+        local saved = popup_begin_in();
         local n = bigmap._forget or '?';
         imgui.TextColored(C.muted, n);
         imgui.Separator();
-        if (imgui.MenuItem('Forget where it has been seen here')) then
+        if (pmenu('Forget where it has been seen here')) then
             habitat.forget(zone, n);
             if (habitat.selected == n) then habitat.selected = nil; end
             if (bigmap.hab == n) then bigmap.hab = nil; end
         end
-        if (imgui.MenuItem('Forget every habitat in this zone')) then
+        if (pmenu('Forget every habitat in this zone')) then
             habitat.forget(zone, nil);
             habitat.selected, bigmap.hab = nil, nil;
         end
+        popup_end_in(saved);
         imgui.EndPopup();
     end
     imgui.EndChild();
