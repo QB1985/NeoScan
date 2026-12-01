@@ -1,5 +1,5 @@
 -- lights.lua : Abyssea's visitant lights, for the lines under the minimap.
--- The exact values come from the game's own readout (the Conflux Surveyor, and anything else that prints it):
+-- The exact values come from the game's own readout (resting with /heal, the Conflux Surveyor, anything else):
 --   "Visitant Light Intensity Pearlescent: 120 / Ebon: 0 Golden: 40 / Silvery: 30"
 --   "Azure: 64 / Ruby: 0 / Amber: 32"
 -- Between readouts each gain is added from the chat by its strength (so shown as about, "~"):
@@ -67,7 +67,15 @@ local function clean(s)
     return (s:gsub('^%s+', ''):gsub('%s+$', ''));
 end
 
+-- Lines that name a light, kept in lights_chat.txt (for matching the server's wording)
+local function log_line(s)
+    local f = io.open(zd.root() .. 'lights_chat.txt', 'a');
+    if (f ~= nil) then f:write(os.date('%Y-%m-%d %H:%M:%S  '), s, '\n'); f:close(); end
+end
+
 local function line(s)
+    local ls0 = s:lower();
+    for w in ls0:gmatch('%a+') do if (WORDS[w] ~= nil) then log_line(s); break; end end
     local L, me = lights.get();
     if (L == nil) then return; end
     local ls = s:lower();
@@ -75,9 +83,14 @@ local function line(s)
     -- the readout: two or more "Name: number" of the lights on one line
     local found = {};
     local n = 0;
-    for w, v in ls:gmatch('(%a+)%s*:%s*(%d+)') do
+    -- each light's name, then its number: "Pearlescent: 120", "Pearlescent light: 120", "Gold 40", "Ruby - 0"
+    for pos, w, e in ls:gmatch('()(%a+)()') do
         local k = WORDS[w];
-        if (k ~= nil) then found[k] = tonumber(v); n = n + 1; end
+        if (k ~= nil) then
+            local rest = ls:sub(e);
+            local v = rest:match('^%s*light%s*[:=%-]?%s*(%d+)') or rest:match('^%s*[:=%-]?%s*(%d+)');
+            if (v ~= nil) then found[k] = tonumber(v); n = n + 1; end
+        end
     end
     -- (one alone counts when the line starts with it, or is the readout's first line)
     local first = WORDS[(ls:match('^(%a+)') or '')];
@@ -110,7 +123,7 @@ function lights.on_text(e)
         -- ("Azure: 64 / ..." is the readout's second line, not someone called Azure)
         local first = (s:match('^(%a+)') or ''):lower();
         if (s ~= '' and (WORDS[first] ~= nil or not s:find('^%[?%d*%]?<?[%w_]+>? ?: ')) and not s:find('^%(%a+%)')
-                and (s:lower():find('light', 1, true) or s:find(':%s*%d'))) then
+                and (s:lower():find('light', 1, true) or s:find('%a%s*[:=%-]?%s*%d'))) then
             line(s);
         end
     end

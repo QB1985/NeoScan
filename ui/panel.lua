@@ -1117,7 +1117,7 @@ local function tab_map(W)
         theme.row_switch('##ns_mgd', 'Map grid square', 'map_grid', 'Your square on the in-game map\'s grid, e.g. (K-9), under the zone name.');
         theme.row_switch('##ns_mvt', 'Day, time and weather', 'map_vana', 'Vana\'diel\'s day and time, and the weather (once it has\nchanged or you have zoned since loading), under the map.');
         theme.row_switch('##ns_mtm', 'Time remaining', 'map_timer', 'When an instance or event says in the chat how long you have\n("You have 82 minutes remaining...", "Time remaining: 25 minutes",\n"expelled from Dynamis in..."), a countdown under the map.\nIt goes when you leave that zone.');
-        theme.row_switch('##ns_mli', 'Abyssea lights', 'map_lights', 'In Abyssea, your lights (Pearl, Ebon, Golden, Silvery, Azure, Ruby, Amber)\nin their colours. Exact after the game reads them out (the Conflux\nSurveyor); gains since then are added from the chat by their strength\nand marked ~. ? is a light not read out yet.');
+        theme.row_switch('##ns_mli', 'Abyssea lights', 'map_lights', 'In Abyssea, your lights (Pearl, Ebon, Golden, Silvery, Azure, Ruby, Amber)\nin their colours. Exact after the game reads them out (resting\nwith /heal, or the Conflux Surveyor); gains since then are added\nfrom the chat by their strength and marked ~. ? is a light not read out yet.');
         theme.row_switch('##ns_mro', 'Nearest line', 'map_readout', 'Under the map: the nearest tracked mob in view\n(NMs and placeholders first), else the nearest HELM point that is up.');
     end
 
