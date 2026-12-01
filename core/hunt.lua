@@ -6,9 +6,11 @@ local config = require('configs.config');
 local zd     = require('core.zonedata');
 local pins   = require('core.pins');
 local scan   = require('core.scan');
+local helm   = require('core.helm');
 
 local hunt = {
     idx = nil, name = nil,  -- the mob being guided to
+    hp = nil,               -- or the HELM point (a tracked one that's up)
     live = false,           -- in view (else where wide scan last saw it)
     lost_t = nil,           -- when it went out of view
     dead = {},              -- [idx] = os.clock() of its defeat (skipped for a while)
@@ -47,16 +49,44 @@ local function is_down(ent, idx, name)
     return ent:GetHPPercent(idx) == 0 or st == 2 or st == 3;
 end
 
--- The nearest tracked mob: in view first, else one wide scan saw lately
+-- Tracked HELM points that are up: those seen up now (s == 'active'), or the ones probably still there
+local function helm_up(want)
+    local out = {};
+    for _, p in ipairs(helm.points()) do
+        local ty = helm.BY_NAME[p.t];
+        if (ty ~= nil and helm.tracked(ty)) then
+            local s = helm.state(p);
+            if (s == want) then out[#out + 1] = { p = p, ty = ty }; end
+        end
+    end
+    return out;
+end
+local function helm_hot(p)
+    local ty = helm.BY_NAME[p.t];
+    local s = helm.state(p);
+    return ty ~= nil and helm.tracked(ty) and (s == 'active' or s == 'stale');
+end
+
+-- The nearest tracked mob or HELM point: in view first, else one wide scan saw lately (or a point that's
+-- probably still up)
 local function nearest(px, py)
     local best, bd = nil, math.huge;
     local now = os.clock();
+    local function helm_pick(want)
+        for _, h in ipairs(helm_up(want)) do
+            local d = (h.p.x - px) ^ 2 + (h.p.y - py) ^ 2;
+            if (d < bd) then
+                best, bd = { hp = h.p, n = h.ty.name, x = h.p.x, y = h.p.y, z = (h.p.z ~= 0) and h.p.z or nil, live = (want == 'active') }, d;
+            end
+        end
+    end
     for i, m in pairs(scan.live) do
         if (hunt.dead[i] == nil or now - hunt.dead[i] > 30) then
             local d = (m.x - px) ^ 2 + (m.y - py) ^ 2;
             if (d < bd) then best, bd = { i = i, n = m.name, x = m.x, y = m.y, live = true }, d; end
         end
     end
+    helm_pick('active');
     if (best ~= nil) then return best; end
     local keep = (tonumber(config.get('scan_keep')) or 10) * 60;
     local t = os.time();
@@ -67,6 +97,7 @@ local function nearest(px, py)
             if (d < bd) then best, bd = { i = i, n = r.name, x = r.x, y = r.y, live = false }, d; end
         end
     end
+    helm_pick('stale');
     return best;
 end
 
@@ -76,7 +107,7 @@ function hunt.tick()
     if (not on) then
         if (hunt.was_on) then
             hunt.was_on = false;
-            hunt.idx, hunt.name, hunt.why = nil, nil, nil;
+            hunt.idx, hunt.name, hunt.why, hunt.hp = nil, nil, nil, nil;
             local g = pins.guided(zd.zone);
             if (g ~= nil and g.hunt) then pins.set_guide(nil, nil); end
             drop_pin();
@@ -105,6 +136,20 @@ function hunt.tick()
     end
     hunt.was_on = true;
 
+    -- a HELM point we're on: gathered (or no longer ticked) lets go
+    if (hunt.hp ~= nil) then
+        if (not helm_hot(hunt.hp)) then
+            hunt.hp, hunt.name = nil, nil;
+        else
+            hunt.live = helm.state(hunt.hp) == 'active';
+            -- a mob or point seen up now beats one that's only probably still there
+            if (not hunt.live) then
+                local m = nearest(px, py);
+                if (m ~= nil and m.live) then hunt.hp, hunt.name = nil, nil; end
+            end
+        end
+    end
+
     -- the one we're on: down, gone, or still there
     if (hunt.idx ~= nil) then
         local down = is_down(ent, hunt.idx, hunt.name);
@@ -125,7 +170,7 @@ function hunt.tick()
         end
     end
 
-    if (hunt.idx == nil) then
+    if (hunt.idx == nil and hunt.hp == nil) then
         local m = nearest(px, py);
         if (m == nil) then
             hunt.why = 'No tracked targets in sight. Tick some, or wide scan.';
@@ -149,25 +194,36 @@ function hunt.tick()
             end
             return;
         end
-        hunt.idx, hunt.name, hunt.live, hunt.lost_t = m.i, m.n, m.live, nil;
-        hunt.x, hunt.y, hunt.z = m.x, m.y, m.live and ent:GetLocalPositionZ(m.i) or nil;
+        hunt.idx, hunt.hp, hunt.name, hunt.live, hunt.lost_t = m.i, m.hp, m.n, m.live, nil;
+        if (m.hp ~= nil) then
+            hunt.x, hunt.y, hunt.z = m.x, m.y, m.z;
+        else
+            hunt.x, hunt.y, hunt.z = m.x, m.y, m.live and ent:GetLocalPositionZ(m.i) or nil;
+        end
     end
     hunt.why = nil;
 
     -- the pin on it (moved when it has wandered off a little, so the path isn't worked out every frame)
     local p = hpin(zd.zone);
-    local c = require('core.colors').mob(zd.is_nm(hunt.name) and 'nm' or (zd.ph_of(hunt.idx, hunt.name) and 'ph' or 'track'), hunt.name);
+    local c;
+    if (hunt.hp ~= nil) then
+        local ty = helm.BY_NAME[hunt.hp.t];
+        c = ty and ty.color;
+    else
+        c = require('core.colors').mob(zd.is_nm(hunt.name) and 'nm' or (zd.ph_of(hunt.idx, hunt.name) and 'ph' or 'track'), hunt.name);
+    end
+    local key = hunt.hp or hunt.idx;
     if (p == nil) then
         p = pins.add(zd.zone, hunt.x, hunt.y, hunt.z, hunt.name);
         p.hunt, p.icon = true, 'cross';
         p.moved = 0;
     end
     local far = (p.x - hunt.x) ^ 2 + (p.y - hunt.y) ^ 2;
-    if (p.mob ~= hunt.idx or (far > 3 * 3 and now - (p.moved or 0) > 1.0)) then
+    if (p.mob ~= key or (far > 3 * 3 and now - (p.moved or 0) > 1.0)) then
         p.x, p.y = math.floor(hunt.x * 10 + 0.5) / 10, math.floor(hunt.y * 10 + 0.5) / 10;
         p.z = hunt.z and (math.floor(hunt.z * 10 + 0.5) / 10) or nil;
         p.floor = nil;
-        p.moved, p.mob = now, hunt.idx;
+        p.moved, p.mob = now, key;
         p.name = ('Target: %s'):fmt(hunt.name);
         if (type(c) == 'table') then p.c = { c[1], c[2], c[3] }; end
         pins.touch();
@@ -182,7 +238,7 @@ end
 
 -- Zoning: start over in the new zone
 function hunt.on_zone()
-    hunt.idx, hunt.name, hunt.dead = nil, nil, {};
+    hunt.idx, hunt.name, hunt.dead, hunt.hp = nil, nil, {}, nil;
     drop_pin();
 end
 

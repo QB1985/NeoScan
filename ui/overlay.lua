@@ -296,6 +296,43 @@ local function pin_height(p, h0)
     return h0;
 end
 
+-- Tracked HELM points that are up: a bobbing marker in the point's colour with its letter (M, L, H...),
+-- over the spot it was recorded at (dimmer when it's only probably still there)
+local function draw_helm(dl, px, py, t)
+    if (not cal.ok) then return; end
+    local h0 = my_height();
+    if (h0 == nil) then return; end
+    local range = tonumber(config.get('pin_range')) or 150;
+    local S = tonumber(config.get('mark_size')) or 1;
+    for k, hp in ipairs(minimap.tracked_helm()) do
+        local dx, dy = hp.x - px, hp.y - py;
+        local d = math.sqrt(dx * dx + dy * dy);
+        if (d <= range) then
+            local hg = hp.z and (hp.z * cal.h_sign) or h0;
+            local v = w3(hp.x, hp.y, hg + cal.up_sign * 1.6);
+            local sx, sy = proj(v[1], v[2], v[3]);
+            if (sx ~= nil and sx > -50 and sx < VW + 50 and sy > -50 and sy < VH + 50) then
+                local c = hp.c;
+                local a = hp.live and 1 or 0.6;
+                local y = sy + math.sin(t * 3 + k) * 2.5 * S;
+                dl:AddCircleFilled({ sx, y }, 13 * S, U(c, 0.16 * a), 24);
+                -- a diamond with a white edge
+                local r = 8 * S;
+                local p1, p2, p3, p4 = { sx, y - r }, { sx + r, y }, { sx, y + r }, { sx - r, y };
+                dl:AddQuadFilled({ p1[1], p1[2] - 1.5 }, { p2[1] + 1.5, p2[2] }, { p3[1], p3[2] + 1.5 }, { p4[1] - 1.5, p4[2] }, RGBA(0, 0, 0, 0.8 * a));
+                dl:AddQuadFilled(p1, p2, p3, p4, U(c, 0.95 * a));
+                local wc = RGBA(1, 1, 1, 0.9 * a);
+                dl:AddLine(p1, p2, wc, 1.4); dl:AddLine(p2, p3, wc, 1.4); dl:AddLine(p3, p4, wc, 1.4); dl:AddLine(p4, p1, wc, 1.4);
+                local tw, th = imgui.CalcTextSize(hp.ty.short);
+                marks.otext(dl, sx - tw / 2, y - th / 2, hp.ty.short, { 0.05, 0.05, 0.08 }, a);
+                local label = ('%s  %dy'):fmt(hp.ty.name, math.floor(d));
+                local lw, lh = imgui.CalcTextSize(label);
+                marks.otext(dl, sx - lw / 2, y - r - 4 * S - lh, label, c, a);
+            end
+        end
+    end
+end
+
 local function draw_pins(dl, px, py, t)
     if (not cal.ok) then return; end
     local h0 = my_height();
@@ -597,6 +634,26 @@ local function draw_compass(dl, dw, mobs, px, py, t)
             hover = { m = m, d = d, c = c };
         end
     end
+    -- tracked HELM points that are up: a diamond in their colour
+    for _, hp in ipairs(minimap.tracked_helm()) do
+        local dx, dy = hp.x - px, hp.y - py;
+        local d = math.sqrt(dx * dx + dy * dy);
+        if (d <= range) then
+            local r = rel(math.atan2(dy, dx));
+            local off = math.abs(r) > fov / 2;
+            if (off) then r = (r > 0 and 1 or -1) * fov / 2; end
+            local x = xpos(r);
+            local y = y0 + H / 2;
+            local f = math.max(0, math.min(1, d / range));
+            local rad = 8 - 5.5 * f;
+            local a = (hp.live and 1 or 0.65) * (off and 0.5 or 1);
+            dl:AddQuadFilled({ x, y - rad - 1.4 }, { x + rad + 1.4, y }, { x, y + rad + 1.4 }, { x - rad - 1.4, y }, RGBA(0, 0, 0, 0.8 * a));
+            dl:AddQuadFilled({ x, y - rad }, { x + rad, y }, { x, y + rad }, { x - rad, y }, U(hp.c, a));
+            if (okm and mxs ~= nil and math.abs(mxs - x) < rad + 3 and math.abs(mys - y) < rad + 3) then
+                hover = { helm = hp, d = d, c = hp.c };
+            end
+        end
+    end
     -- pins: their icons on the band (the guided one pulses)
     local g = pins.guided(zd.zone);
     for _, p in ipairs(pins.zone(zd.zone)) do
@@ -646,6 +703,10 @@ function overlay.draw()
             local ok, err = pcall(draw_marks, dl, mobs, t);
             if (not ok and not overlay._merr) then overlay._merr = true; print('[NeoScan] marker error: ' .. tostring(err)); end
         end
+        if (want_marks) then
+            local ok, err = pcall(draw_helm, dl, px, py, t);
+            if (not ok and not overlay._herr) then overlay._herr = true; print('[NeoScan] HELM marker error: ' .. tostring(err)); end
+        end
         do
             local ok, err = pcall(draw_pins, dl, px, py, t);
             if (not ok and not overlay._perr) then overlay._perr = true; print('[NeoScan] pin error: ' .. tostring(err)); end
@@ -666,6 +727,7 @@ function overlay.draw()
     if (want_comp and overlay.compass_hover ~= nil) then
         local hv = overlay.compass_hover;
         if (hv.pin ~= nil) then marks.tip(minimap.pin_lines(hv.pin, hv.d), hv.c);
+        elseif (hv.helm ~= nil) then marks.tip(minimap.helm_lines(hv.helm.p, hv.helm.s, hv.helm.rt, hv.d), hv.c);
         else marks.tip(minimap.mob_lines(hv.m, hv.d, px, py), hv.c); end
     end
 end

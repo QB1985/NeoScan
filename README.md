@@ -15,7 +15,8 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
 - **NMs** stand out in their own colour with an NM tag. If MobDB is installed, NeoScan already knows which names
   are NMs. Otherwise, mark them yourself.
 - **Track** anything: a mob name, a single spawn, or a kind of HELM point. Tracked things show on the **minimap**,
-  the **big map** and the **compass**, and tracked mobs in view get a **marker over their nameplate**.
+  the **big map** and the **compass**. Tracked mobs in view get a **marker over their nameplate**, and tracked HELM
+  points that are up get a diamond with their letter over the spot.
 - **Big map:** a window with the zone's in-game map behind everything NeoScan knows: you, your party and alliance,
   tracked mobs and HELM points, everything the last scan found, and a mob's habitat.
 - **Habitats:** every mob you see leaves a mark where it stood. The big map's Habitats list fills in the area each one has been
@@ -42,7 +43,8 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
   shows `Regime 3/7`. "Review training regime" at the book brings it up to date. Lines are kept in
   `config\addons\neoscan\regime_chat.txt`. `/nscan regime [clear|tick]`.
 - **Nearest:** a pill on the big map that guides you (the line on the ground) to the nearest tracked target, follows
-  it, and moves on to the next nearest the moment it's defeated. It stays on through incursion phases. `/nscan hunt`.
+  it, and moves on to the next nearest the moment it's defeated. Ticked HELM points that are up count as targets
+  too (until they're gathered). It stays on through incursion phases. `/nscan hunt`.
 - **Party:** party and alliance members show on the maps at any distance in the zone (NeoScan asks the server where
   they are, as the game's own map does; it learns how from the game the first time you open `/map`). Right-click
   one on the big map, or **Guide** in the Pins tab, and the line follows them. `/nscan follow <name|off>`.
