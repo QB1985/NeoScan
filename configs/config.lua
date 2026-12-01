@@ -93,6 +93,7 @@ local default_settings = T{
     reg_log      = true;       -- training regimes: keep the regime lines from the chat in regime_chat.txt
     hunt_on      = false;      -- the big map's "Nearest": guide to the nearest tracked target, then the next
     pin_marks    = true;       -- an icon over your pins on screen (in range)
+    pin_labels   = true;       -- ...with its name and how far (off: just the symbol)
     pin_range    = 150;        -- yalms: pins this close show on screen and on the compass
     pin_guide    = true;       -- the line on the ground to the pin you're guided to
     guide_alpha  = 64;         -- the guide line's opacity, in %

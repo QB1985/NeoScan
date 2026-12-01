@@ -1014,6 +1014,9 @@ local function tab_settings(W)
 
     if (fold('Pins and guide line', 'guide')) then
         theme.row_switch('##ns_pnm', 'Pins on screen', 'pin_marks', 'Your pins\' icons over the game, with their names and how far,\nwhen they are in range. Drop pins by right-clicking the big map.');
+        if (config.get('pin_marks') ~= false) then
+            theme.row_switch('##ns_pnl', 'Pin names on screen', 'pin_labels', 'The name and distance over each pin on screen.\nOff: just the symbol.');
+        end
         theme.row_slider('##ns_pnr', 'Pin range', 'pin_range', 25, 400, 5, '%d y', 'Pins this close show on screen and on the compass.');
         theme.row_switch('##ns_png', 'Guide line', 'pin_guide', 'A line on the ground from you to the pin you\'re guided to\n(the arrow button by a pin in the big map\'s Pins list).');
         if (config.get('pin_guide')) then

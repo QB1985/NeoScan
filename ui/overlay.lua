@@ -475,9 +475,11 @@ local function draw_pins(dl, px, py, t)
                 end
                 dl:AddCircleFilled({ sx, y }, 15 * S, U(p.c, 0.14), 24);
                 marks.icon(dl, pins.icon_of(p), sx, y, 10 * S, p.c, 1);
-                local label = ('%s  %dy'):fmt(p.name, math.floor(d));
-                local tw, th = imgui.CalcTextSize(label);
-                marks.otext(dl, sx - tw / 2, y - 14 * S - th, label, p.c, 1);
+                if (config.get('pin_labels') ~= false) then
+                    local label = ('%s  %dy'):fmt(p.name, math.floor(d));
+                    local tw, th = imgui.CalcTextSize(label);
+                    marks.otext(dl, sx - tw / 2, y - 14 * S - th, label, p.c, 1);
+                end
             end
         end
     end
