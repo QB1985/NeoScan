@@ -53,6 +53,10 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
   any prowess gained in the zone. Targets whose quota is met are unticked until the regime starts over.
 - **Time remaining:** when an instance or event says in the chat how long you have (incursions, Limbus, Dynamis,
   Abyssea's visitant time, extensions included), a countdown shows under the minimap.
+- **Abyssea lights:** in Abyssea, your lights show under the minimap as `Pearl: 120`, `Azure: 64` and so on, each
+  name in its light's colour. They're exact once the game reads them out (the Conflux Surveyor); each "body emits
+  a faint / mild / strong ... light" since then is added by its strength and marked `~`. `?` is a light not read
+  out yet.
 - **Floors:** tracked mobs and habitats above or below you are dimmed with a small arrow, or hidden (settings: Map >
   Above and below you). Mobs go by where they were last seen up close; habitats learn the heights mobs are seen at.
 - **Rounded habitats:** habitat areas are drawn with smooth curved outlines (switch in Settings > Habitats).
@@ -175,6 +179,7 @@ The big map opens by itself while the game's map is open (and closes with it), o
   LandSandBoat's xiNavmeshes (GPL-2.0) with `tools\navconvert.py` (see the LICENSE there).
 - `config\addons\neoscan\pins.lua`: your pins, in their sets.
 - `config\addons\neoscan\incursion.lua`, `regime.lua`: incursion places you moved, the training regime you're on.
+- `config\addons\neoscan\lights.lua`: your Abyssea lights, per character.
 - `config\addons\neoscan\incursion_chat.txt`, `regime_chat.txt`: the chat lines they read (for fixing the wording).
 - `config\addons\neoscan\partymap.lua`: the request for party members' places, learned from the game.
 - `addons\neoscan\sounds\ph.wav` and `nm.wav`: the chimes. Swap in your own 16-bit WAVs if you like.

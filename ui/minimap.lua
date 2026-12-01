@@ -15,6 +15,7 @@ local pins   = require('core.pins');
 local incursion = require('core.incursion');
 local regime = require('core.regime');
 local timer  = require('core.timer');
+local lights = require('core.lights');
 local game   = require('core.game');
 local md     = require('core.mapdata');
 local marks  = require('ui.marks');
@@ -182,7 +183,9 @@ function minimap.draw()
     local R0 = regime.load();
     local reg_on = R0.status == 'active' and R0.area == zd.zone and #R0.targets > 0;
     local tm_on = cfg('map_timer') ~= false and timer.left() ~= nil;
-    local below = ((tm_on and 18 or 0) + (cfg('map_title') and 24 or 0) + (cfg('map_grid') and 18 or 0) + (cfg('map_vana') and 18 or 0) + (cfg('map_readout') and 18 or 0)
+    local li_on = cfg('map_lights') ~= false and lights.zone(zd.zone);
+    local li_rows = li_on and (minimap._li_rows or 2) or 0;
+    local below = ((tm_on and 18 or 0) + li_rows * 18 + (cfg('map_title') and 24 or 0) + (cfg('map_grid') and 18 or 0) + (cfg('map_vana') and 18 or 0) + (cfg('map_readout') and 18 or 0)
         + (inc_on and 18 or 0) + ((inc_on and incursion.bonus ~= nil) and 18 or 0) + (reg_on and 18 * #R0.targets or 0)) * S;
     local locked = cfg('map_locked') == true;
 
@@ -546,6 +549,33 @@ function minimap.draw()
                 marks.otext(dl, cx - twt / 2, yb, txt, col, (left <= 60 and math.floor(os.clock() * 2) % 2 == 0) and 0.55 or 1);
                 yb = yb + 18 * S;
             end
+        end
+        -- Abyssea's lights, "Pearl: 120" each with its name in its colour, wrapped to the map's width
+        -- (the rows counted here size the space for the next frame)
+        if (li_on) then
+            local items, gapx = {}, 10 * S;
+            for _, k in ipairs(lights.ORDER) do
+                local nm, val = lights.NAMES[k] .. ': ', lights.text(k);
+                local w1, w2 = imgui.CalcTextSize(nm), imgui.CalcTextSize(val);
+                items[#items + 1] = { k = k, nm = nm, val = val, w1 = w1, w = w1 + w2 };
+            end
+            local rows, row, rw, maxw = {}, {}, 0, size - 8 * S;
+            for _, it in ipairs(items) do
+                local add = (#row > 0 and gapx or 0) + it.w;
+                if (#row > 0 and rw + add > maxw) then rows[#rows + 1] = { row, rw }; row, rw = {}, 0; add = it.w; end
+                row[#row + 1] = it; rw = rw + add;
+            end
+            if (#row > 0) then rows[#rows + 1] = { row, rw }; end
+            for _, r in ipairs(rows) do
+                local x = cx - r[2] / 2;
+                for _, it in ipairs(r[1]) do
+                    marks.otext(dl, x, yb, it.nm, lights.COLORS[it.k], 1);
+                    marks.otext(dl, x + it.w1, yb, it.val, { 0.93, 0.92, 0.88 }, 0.95);
+                    x = x + it.w + gapx;
+                end
+                yb = yb + 18 * S;
+            end
+            if (minimap._li_rows ~= #rows) then minimap._li_rows = #rows; end
         end
         -- a training regime here: each target and its count (a met quota in green, dimmed)
         if (reg_on) then
