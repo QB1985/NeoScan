@@ -49,6 +49,7 @@ local default_settings = T{
     map_title    = true;       -- zone name under the map
     map_grid     = true;       -- your square on the in-game map's grid, e.g. (K-9), under the zone name
     map_readout  = true;       -- "nearest" line under the map
+    map_text_top = false;      -- the "under the minimap" lines above the map instead
     map_timer    = true;       -- under the minimap: "Time remaining" when an instance or event says how long you have
     map_vana     = true;       -- Vana'diel's day, time and weather under the map
     zonemap      = true;       -- the zone's in-game map under the minimap's markers

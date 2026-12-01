@@ -1112,6 +1112,7 @@ local function tab_map(W)
     end
 
     if (fold('Under the minimap', 'mm_text')) then
+        theme.row_switch('##ns_mtt', 'Above the map instead', 'map_text_top', 'These lines go above the minimap instead of under it.\nThe map stays where it is; the lines grow upwards from it.');
         theme.row_switch('##ns_mti', 'Zone name', 'map_title');
         theme.row_switch('##ns_mgd', 'Map grid square', 'map_grid', 'Your square on the in-game map\'s grid, e.g. (K-9), under the zone name.');
         theme.row_switch('##ns_mvt', 'Day, time and weather', 'map_vana', 'Vana\'diel\'s day and time, and the weather (once it has\nchanged or you have zoned since loading), under the map.');

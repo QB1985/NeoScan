@@ -186,10 +186,18 @@ function minimap.draw()
         + (inc_on and 18 or 0) + ((inc_on and incursion.bonus ~= nil) and 18 or 0) + (reg_on and 18 * #R0.targets or 0)) * S;
     local locked = cfg('map_locked') == true;
 
-    imgui.SetNextWindowPos({ tonumber(cfg('map_x')) or 100, tonumber(cfg('map_y')) or 300 },
-        minimap._place and ImGuiCond_Always or ImGuiCond_FirstUseEver);
+    -- the text above the map instead (setting): the window starts that far above the map, so map_x / map_y
+    -- stay the map's own corner and the map doesn't move as lines come and go
+    local up = cfg('map_text_top') == true;
+    local gap = up and math.max(6, size * 0.05) or 0;     -- clear of the soft fade's edge
+    local lift = up and (below + gap) or 0;
+    local dragging = minimap._hov and imgui.IsMouseDown(0);
+    local place = minimap._place or (not dragging and minimap._lift ~= lift);
+    minimap._lift = lift;
+    imgui.SetNextWindowPos({ tonumber(cfg('map_x')) or 100, (tonumber(cfg('map_y')) or 300) - lift },
+        place and ImGuiCond_Always or ImGuiCond_FirstUseEver);
     minimap._place = false;
-    imgui.SetNextWindowSize({ size, size + below + 4 });
+    imgui.SetNextWindowSize({ size, size + below + 4 + gap });
     imgui.PushStyleVar(ImGuiStyleVar_WindowPadding, { 0, 0 });
     imgui.PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
     local flags = bit.bor(ImGuiWindowFlags_NoDecoration, ImGuiWindowFlags_NoBackground, ImGuiWindowFlags_NoFocusOnAppearing,
@@ -200,11 +208,12 @@ function minimap.draw()
         local pushed = marks.push_font(marks.FONTS.map, 14);
         imgui.SetWindowFontScale(S);
         local wx, wy = imgui.GetWindowPos();
-        if (wx ~= raw.map_x or wy ~= raw.map_y) then
-            raw.map_x, raw.map_y = wx, wy;
+        if (wx ~= raw.map_x or wy + lift ~= raw.map_y) then
+            raw.map_x, raw.map_y = wx, wy + lift;
             minimap._dirty = true;
         end
         local hovered = imgui.IsWindowHovered();
+        minimap._hov = hovered;
         if (not locked and hovered) then
             local ok, io = pcall(imgui.GetIO);
             if (ok and io ~= nil and io.MouseWheel ~= nil and io.MouseWheel ~= 0) then
@@ -215,7 +224,8 @@ function minimap.draw()
         end
 
         local dl = imgui.GetWindowDrawList();
-        local ox, oy = imgui.GetCursorScreenPos();
+        local ox, top = imgui.GetCursorScreenPos();
+        local oy = top + lift;
         local cx, cy = ox + size / 2, oy + size / 2;
         local scale = R / range;
         local t = os.clock();
@@ -490,7 +500,7 @@ function minimap.draw()
         end
 
         -- under the map: the zone's name on a hairline, then the nearest tracked thing
-        local yb = oy + size + 2;
+        local yb = up and (top + 1) or (oy + size + 2);
         if (cfg('map_title')) then
             local name = game.zone_name(helm.zone);
             local tw, th = imgui.CalcTextSize(name);
@@ -586,8 +596,8 @@ function minimap.draw()
             if (sp) then imgui.PopFont(); end
         end
 
-        imgui.SetCursorScreenPos({ ox, oy });
-        imgui.Dummy({ size, size + below });
+        imgui.SetCursorScreenPos({ ox, top });
+        imgui.Dummy({ size, size + below + gap });
 
         if (hover ~= nil and not locked and hovered) then
             if (hover.kind == 'helm') then marks.tip(minimap.helm_lines(hover.p, hover.s, hover.rt, hover.d), hover.c);

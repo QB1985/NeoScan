@@ -78,6 +78,8 @@ player arrow.
 - Under the map: the zone, your grid square (e.g. (K-9)), Vana'diel's day and time with the weather, and the
   nearest tracked mob in view (NMs and placeholders first), or otherwise the nearest HELM point that's up.
   The weather shows once it has changed or you have zoned since NeoScan loaded.
+  **Above the map instead** (Map tab, Under the minimap) puts these lines on top; the map stays put and the lines
+  grow upwards from it.
 
 HELM points show on the minimap where they're tracked: tick WATCH on a HELM row in a zone, or switch a kind on for
 **every zone** in the Map tab.
