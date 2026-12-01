@@ -2,7 +2,7 @@
 -- tracked HELM points (circles), tracked mobs (diamonds), party and alliance members, and a pulse
 -- when a wide scan goes out. A button in its corner opens the big map.
 --
--- The visual style follows YunaUI by YunasXI (GPL-3.0); its mapsimg, fonts and pictures are used from
+-- The visual style follows YunaUI by YunasXI (GPL-3.0); its fonts and pictures are used from
 -- its install when it is there.
 local imgui  = require('imgui');
 local config = require('configs.config');
@@ -36,18 +36,15 @@ local ACC   = { 0.74, 0.66, 0.95 };
 local MUTED = { 0.545, 0.576, 0.667 };
 local PBG   = { 0.068, 0.066, 0.088 };
 
-function minimap.line_col()
-    for _, c in ipairs(minimap.LINE_COLS) do if (c[1] == cfg('zonemap_color')) then return c[3]; end end
-    return minimap.LINE_COLS[1][3];
-end
+-- The minimap's accent (range rings, your arrow)
+function minimap.line_col() return minimap.LINE_COLS[1][3]; end
 
--- For /nscan map info and the Map tab
-function minimap.zmap_dir() return md.dir(); end
+-- For /nscan map info and the Map tab: the map you're on, its floor, and whether the game's map table was found
 function minimap.zmap_info()
     local p = GetPlayerEntity();
     local e, fl = nil, nil;
     if (p ~= nil) then e, fl = md.current(helm.zone, p.Movement.LocalPosition.X, p.Movement.LocalPosition.Y, p.Movement.LocalPosition.Z); end
-    return md.dir(), e, fl, md.table_ok();
+    return e, fl, md.table_ok();
 end
 function minimap.refind() md.refind(); end
 
@@ -268,11 +265,9 @@ function minimap.draw()
             dl:AddCircle({ cx, cy }, R / 2, U(lc, 0.08), 48, 1);
         end
 
-        -- zone map: the in-game map picture (the same as the big map's) when there is one;
-        -- otherwise YunaUI's line art - a dark outline pass, then the lines in the map colour
+        -- zone map: the in-game map picture (the same as the big map's), when there is one
         if (cfg('zonemap')) then
             local e = md.current(helm.zone, px, py, pz);
-            local pics = md.pics(e);
             local k = e and math.abs(e.scale) / 5 or 0;
             local function s2uv(sx, sy)
                 local rx, ry = sx / scale, -sy / scale;
@@ -280,7 +275,7 @@ function minimap.draw()
                 local wy_ = py - rx * sr + ry * cr;
                 return (wx_ * k - e.ox) / 512, (-wy_ * k - e.oy) / 512;
             end
-            local game = (e ~= nil and cfg('minimap_bg') ~= 'lines') and md.game_pic(e) or nil;
+            local game = (e ~= nil) and md.game_pic(e) or nil;
             if (game ~= nil) then
                 local flip = (game.bottom_up == true) ~= (cfg('map_flip') == true);
                 local function s2uv_g(sx, sy)
@@ -289,16 +284,6 @@ function minimap.draw()
                     return u, v;
                 end
                 draw_tex_shape(dl, game, cx, cy, R - 1, s2uv_g, RGBA(1, 1, 1, tonumber(cfg('minimap_bg_alpha')) or 0.92));
-            elseif (e ~= nil and pics ~= nil and pics.lines ~= nil) then
-                local ma = tonumber(cfg('zonemap_alpha')) or 0.55;
-                local bk = RGBA(0, 0, 0, 0.8 * ma);
-                for _, o in ipairs({ { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }) do
-                    draw_tex_shape(dl, pics.lines, cx + o[1], cy + o[2], R - 1, s2uv, bk);
-                end
-                draw_tex_shape(dl, pics.lines, cx, cy, R - 1, s2uv, U(lc, ma));
-                if (cfg('zonemap_names') and pics.names ~= nil) then
-                    draw_tex_shape(dl, pics.names, cx, cy, R - 1, s2uv, RGBA(lc[1] * 0.66, lc[2] * 0.66, lc[3] * 0.66, ma));
-                end
             end
         end
 

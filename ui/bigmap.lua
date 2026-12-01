@@ -314,7 +314,6 @@ function bigmap.draw()
             xx = xx + toggle_pill('##ns_bm_scan', 'Scan', 'bigmap_scan', xx, ry, 'Everything the last wide scan found (small dots)') + 6;
             xx = xx + toggle_pill('##ns_bm_hab', 'Habitat', 'bigmap_habitat', xx, ry,
                 'Where each mob has been seen: every area faintly, the one picked in\nthe Habitats list strongly') + 6;
-            xx = xx + toggle_pill('##ns_bm_lines', 'Lines', 'bigmap_lines', xx, ry, 'YunaUI\'s map lines over the in-game map') + 6;
             xx = xx + toggle_pill('##ns_bm_side', 'List', 'bigmap_side', xx, ry, 'The wide scan button, the zone\'s mobs and the scan results, beside the map') + 6;
             if (not away) then
                 xx = xx + toggle_pill('##ns_bm_hunt', 'Nearest', 'hunt_on', xx, ry,
@@ -426,7 +425,7 @@ function bigmap.draw()
             if (bigmap.follow) then view.cx, view.cy = px, py; end
 
             local w2s, s2w = canvas.draw(dl, cx0, cy0, w, h_, e,
-                view, { bg = 'game', lines = config.get('bigmap_lines'), names = config.get('zonemap_names'), line_col = minimap.line_col() });
+                view, {});
             local hover, hoverd = nil, 100;
             local function near(sx, sy, what)
                 local d = dist2(mx, my, sx, sy);

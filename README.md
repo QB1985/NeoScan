@@ -65,7 +65,8 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
 Copy the `neoscan` folder into `Vanacore\addons\ashita\`, then `/addon load neoscan`.
 Unload **filterscan** and **NeoHelm**, and take them out of your startup script, because NeoScan does both jobs now.
 The HELM points NeoHelm recorded are brought over automatically the first time.
-YunaUI is recommended: the zone map, the soft-fade backdrop and the fonts come from its install.
+YunaUI isn't needed. When it's installed, NeoScan borrows its minimap's soft-fade backdrop, map font and player
+arrow; without it, a dark backdrop, Windows' Century Gothic and NeoScan's own arrow.
 
 ## The minimap
 
@@ -84,9 +85,9 @@ HELM points show on the minimap where they're tracked: tick WATCH on a HELM row 
 ## The big map
 
 Open it with the button in the minimap's corner, the controller button you set in Settings, or `/nscan bigmap`.
-The background is the zone's own in-game map, read from the game's DAT files, with YunaUI's line art as a fallback.
-Drag to move and use the wheel to zoom. **Follow** keeps you in the middle. **Names**, **Party**, **Scan**,
-**Habitat** and **Lines** switch layers on and off. Zones with more than one map get floor buttons.
+The background is the zone's own in-game map, read from the game's DAT files (your XIPivot HD map packs when installed).
+Drag to move and use the wheel to zoom. **Follow** keeps you in the middle. **Names**, **Party**, **Scan**
+and **Habitat** switch layers on and off. Zones with more than one map get floor buttons.
 **Zone** lets you look at any other zone's map (type to search). There the list shows the habitats saved for that
 zone: click one to show it, and **Habitat** shows the rest faintly. **Back** returns to your own zone.
 In your own zone the same list is the **Habitats** tab beside Mobs and Results. Hover the map to see whose area

@@ -14,7 +14,7 @@
 
 addon.name    = 'NeoScan';
 addon.author  = 'KS1985 (wide scan filter from filterscan by atom0s)';
-addon.version = '1.16.4';
+addon.version = '1.17.0';
 addon.desc    = 'Wide scan with a panel and a minimap: filter the list, mark NM placeholders, track mobs and HELM points.';
 addon.link    = '';
 
@@ -67,7 +67,7 @@ pad.bigmap        = bigmap;
 
 config.on_change(function (key)
     if (key == 'reset' or key == nil) then panel.replace(); minimap.replace(); bigmap.replace(); end
-    if (key == 'zonemap_dir' or key == 'reset' or key == nil) then md.refind(); end
+    if (key == 'reset' or key == nil) then md.refind(); end
 end);
 
 ----------------------------------------------------------------------------------------------------
@@ -257,8 +257,7 @@ ashita.events.register('command', 'neoscan_command_cb', function (e)
             say(config.get('map_rotate') and 'The minimap turns with you.' or 'The minimap is north-up.');
         elseif (w == 'zonemap') then
             config.toggle('zonemap');
-            if (config.get('zonemap') and minimap.zmap_dir() == nil) then say('Zone map on, but no map pictures were found (NeoScan uses YunaUI\'s mapsimg folder).');
-            else say(config.get('zonemap') and 'Zone map on.' or 'Zone map off.'); end
+            say(config.get('zonemap') and 'Zone map on.' or 'Zone map off.');
         elseif (w == 'range' and n) then
             config.set('map_range', math.max(15, math.min(300, n)));
         elseif (w == 'size' and n) then
@@ -289,8 +288,7 @@ ashita.events.register('command', 'neoscan_command_cb', function (e)
             md.index(true);
             say('Map index: ' .. (md.index_info or '?'));
         elseif (w == 'info') then
-            local dir, entry, floor, tbl = minimap.zmap_info();
-            say(('Map pictures: %s'):fmt(dir or 'not found'));
+            local entry, floor, tbl = minimap.zmap_info();
             say(('Zone %d, floor %s, map %s, table %s'):fmt(helm.zone, tostring(floor), entry and tostring(entry.floor) or 'none', tbl and 'found' or 'NOT found'));
         else
             say('Use /nscan map [lock | rotate | zonemap | range <yalms> | size <px> | info].');

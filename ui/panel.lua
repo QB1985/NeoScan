@@ -1144,26 +1144,17 @@ local function tab_map(W)
         theme.row_switch('##ns_bmn', 'Names on the big map', 'bigmap_names', 'Names next to you, party members and tracked mobs.');
         theme.row_switch('##ns_bms', 'Everything the last scan found', 'bigmap_scan', 'Small dots for every mob the last wide scan found.');
         theme.row_switch('##ns_bmh', 'Habitats', 'bigmap_habitat', 'Every mob\'s area faintly, and the one picked in the\nbig map\'s Habitats list strongly.');
-        theme.row_switch('##ns_bml', 'Map lines over the in-game map', 'bigmap_lines', 'YunaUI\'s line art drawn over the in-game picture.');
     end
 
     if (fold('Map pictures', 'pictures')) then
         theme.row_pick('##ns_mmax', 'Largest picture', 'map_max', { { 1024, 'Up to 1024' }, { 2048, 'Up to 2048' } },
             'When your map packs have the same map in more than one size, use the biggest\nup to this. Up to 1024 avoids the 2048 pictures, which can come out patchy.\n(Changing it looks through the map packs again: a short pause.)');
         theme.row_switch('##ns_bmf', 'Turn the in-game map over', 'map_flip', 'If the in-game map picture comes out upside down.\n(/nscan map dat shows what was read.)');
-        theme.row_switch('##ns_zm', 'Show zone map', 'zonemap', 'The zone\'s map under the minimap\'s markers.');
+        theme.row_switch('##ns_zm', 'Zone map on the minimap', 'zonemap', 'The zone\'s in-game map under the minimap\'s markers\n(the same picture as the big map; your XIPivot HD maps when installed).');
         if (config.get('zonemap')) then
-            theme.row_pick('##ns_zmb', 'Minimap map', 'minimap_bg', { { 'game', 'In-game map' }, { 'lines', 'Line art' } },
-                'In-game map: the same picture as the big map (your XIPivot HD maps when installed).\nLine art: YunaUI\'s map lines. Zones without an in-game map always use line art.');
-            if (config.get('minimap_bg') ~= 'lines') then
-                theme.row_slider('##ns_zmba', 'Map opacity', 'minimap_bg_alpha', 0.2, 1, 0.02, pct);
-            end
-            theme.row_pick('##ns_zmc', 'Line colour', 'zonemap_color', minimap.LINE_COLS);
-            theme.row_slider('##ns_zma', 'Brightness', 'zonemap_alpha', 0.1, 1, 0.05, pct);
-            theme.row_switch('##ns_zmn', 'Place names', 'zonemap_names');
-            local dir, entry = minimap.zmap_info();
-            if (dir == nil) then hint('Map pictures not found: the zone map uses the mapsimg folder from YunaUI.');
-            elseif (entry == nil) then hint('No map for this zone.'); end
+            theme.row_slider('##ns_zmba', 'Map opacity', 'minimap_bg_alpha', 0.2, 1, 0.02, pct);
+            local entry = minimap.zmap_info();
+            if (entry == nil) then hint('No in-game map for where you are.'); end
         end
     end
 

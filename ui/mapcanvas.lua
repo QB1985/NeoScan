@@ -1,4 +1,4 @@
--- mapcanvas.lua : a zone map in a rectangle - the in-game map picture (or YunaUI's line art) with a
+-- mapcanvas.lua : a zone map in a rectangle - the in-game map picture (or a faint grid) with a
 -- view that can be panned and zoomed. Used by the big map.
 --
 -- view = { cx =, cy = (the world point in the middle), zoom = (pixels per yalm) }
@@ -44,7 +44,7 @@ function canvas.zoom_at(view, x0, y0, w, h, sx, sy, f)
     view.cy = wy + (sy - my) / view.zoom;
 end
 
--- Draws the map in the rectangle (clipped). opts: { bg = 'game'|'lines', lines = bool, names = bool, line_col = {} }
+-- Draws the map in the rectangle (clipped). opts: (none used now)
 -- Returns w2s, s2w, and whether the in-game picture was used.
 function canvas.draw(dl, x0, y0, w, h, e, view, opts)
     opts = opts or {};
@@ -52,8 +52,8 @@ function canvas.draw(dl, x0, y0, w, h, e, view, opts)
     dl:PushClipRect({ x0, y0 }, { x0 + w, y0 + h }, true);
 
     local game = nil;
-    if (e ~= nil and opts.bg ~= 'lines') then game = md.game_pic(e); end
-    -- backdrop: parchment under the in-game map, dark violet under line art
+    if (e ~= nil) then game = md.game_pic(e); end
+    -- backdrop: parchment under the in-game map, dark violet (with a faint grid) where there's none
     if (game ~= nil) then
         dl:AddRectFilled({ x0, y0 }, { x0 + w, y0 + h }, RGBA(0.20, 0.17, 0.12, 1));
     else
@@ -83,16 +83,6 @@ function canvas.draw(dl, x0, y0, w, h, e, view, opts)
             local flip = (game.bottom_up == true) ~= (config.get('map_flip') == true);
             local uv0, uv1 = flip and { 0, 1 } or { 0, 0 }, flip and { 1, 0 } or { 1, 1 };
             dl:AddImage(game.ptr, { p0x, p0y }, { p1x, p1y }, uv0, uv1, RGBA(1, 1, 1, 1));
-        end
-        local pics = md.pics(e);
-        local lc = opts.line_col or { 1, 0.55, 0.78 };
-        if (pics ~= nil and pics.lines ~= nil and (game == nil or opts.lines)) then
-            local a = (game == nil) and 0.75 or 0.55;
-            dl:AddImage(pics.lines.ptr, { p0x + 1, p0y + 1 }, { p1x + 1, p1y + 1 }, { 0, 0 }, { 1, 1 }, RGBA(0, 0, 0, a * 0.8));
-            dl:AddImage(pics.lines.ptr, { p0x, p0y }, { p1x, p1y }, { 0, 0 }, { 1, 1 }, U(lc, a));
-            if (opts.names and pics.names ~= nil and game == nil) then
-                dl:AddImage(pics.names.ptr, { p0x, p0y }, { p1x, p1y }, { 0, 0 }, { 1, 1 }, RGBA(lc[1] * 0.75, lc[2] * 0.75, lc[3] * 0.75, a));
-            end
         end
     end
     return w2s, s2w, game ~= nil;

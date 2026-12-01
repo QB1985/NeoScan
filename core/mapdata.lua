@@ -8,7 +8,6 @@
 --
 -- Pictures, per map:
 --   game  - the in-game map itself, decoded from its DAT file (the big map's background)
---   lines - YunaUI's mapsimg line art (<zone>_<floor>_l.png), and names (_n.png)
 local ffi    = require('ffi');
 local d3d    = require('d3d8');
 local config = require('configs.config');
@@ -42,27 +41,7 @@ function md.load_tex(path)
     return md.tex_from_mem(data);
 end
 
-----------------------------------------------------------------------------------------------------
--- YunaUI's mapsimg folder
-----------------------------------------------------------------------------------------------------
-function md.dir()
-    if (md._dir ~= nil) then return md._dir or nil; end
-    local here = addon.path:gsub('[\\/]+$', '');
-    local cands = {};
-    local own = config.get('zonemap_dir');
-    if (own ~= nil and own ~= '') then cands[#cands + 1] = (own:gsub('[\\/]+$', '')); end
-    cands[#cands + 1] = here .. '\\mapsimg';
-    cands[#cands + 1] = here .. '\\..\\yunaui\\mapsimg';
-    cands[#cands + 1] = here .. '\\..\\..\\vanacore\\yunaui\\mapsimg';
-    md._dir = false;
-    for _, d in ipairs(cands) do
-        local ok, r = pcall(ashita.fs.exists, d);
-        if (ok and r) then md._dir = d .. '\\'; break; end
-    end
-    return md._dir or nil;
-end
-
-function md.refind() md._dir = nil; md.cache = {}; end
+function md.refind() md.cache = {}; end
 
 ----------------------------------------------------------------------------------------------------
 -- The game's map table and floor check
@@ -405,12 +384,6 @@ function md.pics(e)
     if (c ~= nil) then return c; end
     c = {};
     md.cache[key] = c;
-    local dir = md.dir();
-    if (dir ~= nil) then
-        local base = ('%s%d_%d'):fmt(dir, e.zone, e.floor);
-        c.lines = md.load_tex(base .. '_l.png');
-        c.names = md.load_tex(base .. '_n.png');
-    end
     return c;
 end
 

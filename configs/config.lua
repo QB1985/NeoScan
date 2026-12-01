@@ -51,15 +51,10 @@ local default_settings = T{
     map_readout  = true;       -- "nearest" line under the map
     map_timer    = true;       -- under the minimap: "Time remaining" when an instance or event says how long you have
     map_vana     = true;       -- Vana'diel's day, time and weather under the map
-    zonemap      = true;       -- the zone's map lines under the markers (YunaUI's mapsimg)
-    zonemap_names = false;     -- and its place names
-    zonemap_alpha = 0.55;
-    zonemap_color = 'pink';    -- pink / white / cyan / violet / gold
+    zonemap      = true;       -- the zone's in-game map under the minimap's markers
     map_max      = 1024;       -- the largest map picture to use (1024 or 2048); smaller packs are used when there's a choice
-    minimap_bg   = 'game';     -- the minimap's map: 'game' (the in-game map, as the big map) or 'lines' (YunaUI's line art)
     minimap_bg_alpha = 0.92;   -- how solid the in-game map is on the minimap
-    zonemap_dir  = '';
-    pivot_ini    = '';         -- XIPivot's pivot.ini, if it isn't found on its own (for HD map packs)         -- override folder holding <zone>_<floor>_l.png (blank = find YunaUI's)
+    pivot_ini    = '';         -- XIPivot's pivot.ini, if it isn't found on its own (for HD map packs)
     scan_keep    = 10;         -- minutes a wide-scan sighting of a tracked mob stays on the map
     map_scale    = 1.0;        -- the whole minimap bigger or smaller (0.5 to 2.5)
     map_party    = true;       -- party and alliance members on the maps
@@ -76,7 +71,6 @@ local default_settings = T{
     bigmap_names = true;       -- names next to party members and tracked mobs
     bigmap_scan  = true;       -- everything the last scan found, as small dots
     bigmap_habitat = true;     -- the habitat picked in the Habitat tab
-    bigmap_lines = false;      -- YunaUI's lines over the in-game map
     map_flip     = false;      -- turn the in-game map picture upside down (if it comes out wrong)
 
     -- habitats
