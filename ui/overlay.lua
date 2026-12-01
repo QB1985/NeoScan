@@ -459,7 +459,7 @@ local function draw_pins(dl, px, py, t)
     for _, p in ipairs(pins.zone(zd.zone)) do
         local dx, dy = p.x - px, p.y - py;
         local d = math.sqrt(dx * dx + dy * dy);
-        if (d <= range or (g ~= nil and g.id == p.id)) then
+        if ((d <= range or (g ~= nil and g.id == p.id)) and not pins.hidden(p, zd.zone)) then
             local h = pin_height(p, h0) + cal.up_sign * 2.2;
             local v = w3(p.x, p.y, h);
             local sx, sy = proj(v[1], v[2], v[3]);
@@ -662,7 +662,7 @@ local function draw_compass(dl, dw, mobs, px, py, t)
         local dx, dy = p.x - px, p.y - py;
         local d = math.sqrt(dx * dx + dy * dy);
         local gd = g ~= nil and g.id == p.id;
-        if (d <= range or gd) then
+        if ((d <= range or gd) and not pins.hidden(p, zd.zone)) then
             local r = rel(math.atan2(dy, dx));
             local off = math.abs(r) > fov / 2;
             if (off) then r = (r > 0 and 1 or -1) * fov / 2; end

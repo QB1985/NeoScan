@@ -263,6 +263,16 @@ end
 function pins.touch() changed(); end
 
 -- The pin being guided to, when it's in this zone
+-- Is this pin left off the maps and the screen? The incursion's pin only shows while it's the one being guided
+-- to (when Nearest has taken the line, it's put by for later), and on the maps not over the incursion's own
+-- marker for the same place (near: a function(x, y) -> true when such a marker is drawn there).
+function pins.hidden(p, zid, near)
+    if (not p.inc) then return false; end
+    local g = pins.guided(zid);
+    if (g == nil or g.id ~= p.id) then return true; end
+    return near ~= nil and near(p.x, p.y) == true;
+end
+
 function pins.guided(zid)
     local g = pins.guide;
     if (g == nil or g.zone ~= (zid or zd.zone)) then return nil; end

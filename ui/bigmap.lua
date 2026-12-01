@@ -530,9 +530,20 @@ function bigmap.draw()
             -- your pins
             local guided = pins.guided(zone);
             local efl = (#entries > 1 and e ~= nil) and e.floor or nil;
+            -- (the incursion's own markers are drawn below: its guide pin isn't drawn over one of them)
+            local inc_shown = incursion.here(zone) ~= nil and (config.get('bigmap_tab') == 'inc' or (incursion.on and incursion.zone == zone));
+            local function near_inc(x, y)
+                if (not inc_shown) then return false; end
+                for _, ip in ipairs(incursion.points(zone)) do
+                    if (ip.x ~= nil and dist2(ip.x, ip.y, x, y) < 2.5 * 2.5) then return true; end
+                end
+                return false;
+            end
             for _, pn in ipairs(pins.zone(zone)) do
-              if (pins.on_floor(pn, zone, efl) or (guided ~= nil and guided.id == pn.id)) then
+              local gp = guided ~= nil and guided.id == pn.id;
+              if (not (pn.inc and not gp) and (pins.on_floor(pn, zone, efl) or gp)) then
                 local sx, sy = w2s(pn.x, pn.y);
+                local bare = pins.hidden(pn, zone, near_inc);       -- (just its ring and line: the marker is the incursion's)
                 if (guided ~= nil and guided.id == pn.id) then
                     local ph = (t * 1.2) % 1;
                     dl:AddCircle({ sx, sy }, 11 + ph * 8, marks.U(pn.c, 0.75 * (1 - ph)), 24, 1.6);
@@ -552,9 +563,11 @@ function bigmap.draw()
                         end
                     end
                 end
-                marks.icon(dl, pins.icon_of(pn), sx, sy, 8, pn.c, 1);
-                if (names or bigmap.pin_names ~= false) then marks.otext(dl, sx + 11, sy - 9, pn.name, pn.c, 0.95); end
-                near(sx, sy, { kind = 'pin', p = pn, c = pn.c, d = math.sqrt(dist2(pn.x, pn.y, px, py)) });
+                if (not bare) then
+                    marks.icon(dl, pins.icon_of(pn), sx, sy, 8, pn.c, 1);
+                    if (names or bigmap.pin_names ~= false) then marks.otext(dl, sx + 11, sy - 9, pn.name, pn.c, 0.95); end
+                    near(sx, sy, { kind = 'pin', p = pn, c = pn.c, d = math.sqrt(dist2(pn.x, pn.y, px, py)) });
+                end
               end
             end
 

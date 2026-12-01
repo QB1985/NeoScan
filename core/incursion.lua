@@ -194,7 +194,17 @@ function inc.points(zid)
     add('start', 'Start: rallying point', 'start', 1, d.start);
     for i, ph in ipairs(d.phases) do
         if (ph.rally ~= nil) then add('p' .. i .. 'rally', ('Phase %d rallying point'):fmt(i), 'rally', i, ph.rally); end
-        if (ph.boss ~= nil) then add('p' .. i .. 'boss', ('Phase %d boss: %s'):fmt(i, ph.boss), 'boss', i, ph.at); end
+        if (ph.boss ~= nil) then
+            -- the boss the server has named for this phase, where it says (unless that's the page's square
+            -- already, which may carry a map fix): one place for the marker and the guide alike
+            local where = ph.at;
+            local o = inc.objective_at;
+            if (inc.on and inc.zone == zid and inc.phase == i and o ~= nil and o.grid ~= nil
+                    and not (where ~= nil and where[1] == o.grid and (o.map == nil or o.map == where[2]))) then
+                where = { o.grid, o.map or (where and where[2]) or 1 };
+            end
+            add('p' .. i .. 'boss', ('Phase %d boss: %s'):fmt(i, ph.boss), 'boss', i, where);
+        end
     end
     return out;
 end
@@ -298,9 +308,13 @@ function inc.guide_objective(zid)
     if (o == nil) then return false; end
     local key = 'p' .. inc.phase .. 'boss';
     local own = (spots()[zid] or {})[key];
+    local pt = inc.point(zid, key);
     local x, y, z, fl;
     if (own ~= nil) then
         x, y, z, fl = own[1], own[2], own[3], own[4];
+    elseif (pt ~= nil and pt.x ~= nil) then
+        -- (the same place the map's boss marker shows)
+        x, y, z, fl = pt.x, pt.y, pt.z, pt.floor;
     else
         local n = o.map;
         if (n == nil) then

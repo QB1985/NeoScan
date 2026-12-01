@@ -437,9 +437,18 @@ function minimap.draw()
                 end
             end
         end
+        -- (the incursion's own markers are drawn below: its guide pin isn't drawn over one of them)
+        local function near_inc(x, y)
+            if (incursion.here(zd.zone) == nil) then return false; end
+            for _, ip in ipairs(incursion.points(zd.zone)) do
+                if (ip.x ~= nil and dist2(ip.x, ip.y, x, y) < 2.5 * 2.5) then return true; end
+            end
+            return false;
+        end
         for _, pn in ipairs(pins.zone(zd.zone)) do
           local g = guided ~= nil and guided.id == pn.id;
-          if (g or pins.on_floor(pn, zd.zone, my_floor)) then
+          if (not (pn.inc and not g) and (g or pins.on_floor(pn, zd.zone, my_floor))) then
+            local bare = pins.hidden(pn, zd.zone, near_inc);
             local sx, sy = w2s(pn.x, pn.y);
             local ex, ey, outside = clamp_to_edge(sx, sy, R - 4 * S);
             local X, Y_ = cx + ex, cy + ey;
@@ -448,10 +457,12 @@ function minimap.draw()
                 if (g) then marks.edge_arrow(dl, X, Y_, ex, ey, pn.c, 0.75 + 0.25 * math.sin(t * 5), true, d, S); end
             else
                 if (g) then dl:AddCircle({ X, Y_ }, 9 * S + ((t * 1.2) % 1) * 6 * S, marks.U(pn.c, 0.7 * (1 - (t * 1.2) % 1)), 20, 1.5); end
-                marks.icon(dl, pins.icon_of(pn), X, Y_, 6 * S, pn.c, 1);
-                if (cfg('minimap_names')) then marks.otext(dl, X + 8 * S, Y_ - 8 * S, pn.name, pn.c, 0.95); end
-                local hd = dist2(mx, my, X, Y_);
-                if (hd < hoverd) then hover, hoverd = { kind = 'pin', p = pn, d = d, c = pn.c }, hd; end
+                if (not bare) then
+                    marks.icon(dl, pins.icon_of(pn), X, Y_, 6 * S, pn.c, 1);
+                    if (cfg('minimap_names')) then marks.otext(dl, X + 8 * S, Y_ - 8 * S, pn.name, pn.c, 0.95); end
+                    local hd = dist2(mx, my, X, Y_);
+                    if (hd < hoverd) then hover, hoverd = { kind = 'pin', p = pn, d = d, c = pn.c }, hd; end
+                end
             end
           end
         end
