@@ -11,7 +11,7 @@ function marks.RGBA(r, g, b, a) return imgui.GetColorU32({ r, g, b, a }); end
 local U, RGBA = marks.U, marks.RGBA;
 
 ----------------------------------------------------------------------------------------------------
--- YunaUI's pictures and fonts (from its install; NeoScan's own folder wins)
+-- Pictures and fonts: NeoScan's own folder first, then YunaUI's install
 ----------------------------------------------------------------------------------------------------
 local roots = nil;
 function marks.asset(rel)
