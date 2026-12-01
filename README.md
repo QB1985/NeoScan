@@ -60,8 +60,7 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
   Above and below you). Mobs go by where they were last seen up close; habitats learn the heights mobs are seen at.
 - **Rounded habitats:** habitat areas are drawn with smooth curved outlines (switch in Settings > Habitats).
 - **Chimes:** one sound when a tracked placeholder comes into view, a brighter one for a tracked NM.
-- **Controller:** wide scan with L3 + R3, a button of your choice for the big map, and the whole big map with the
-  pad (see below), with a button legend in its corner.
+- **Controller:** wide scan with a button of your choice, and the whole big map , with a button legend in its corner.
 
 ## Install
 
