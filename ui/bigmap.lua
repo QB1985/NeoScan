@@ -377,6 +377,7 @@ function bigmap.draw()
             local stx, sty = tonumber(bigmap.stick_x) or 0, tonumber(bigmap.stick_y) or 0;
             if (bigmap.focus == 'map' and not bigmap.popup_open and (stx ~= 0 or sty ~= 0)) then
                 bigmap.aim, bigmap.pad_used = true, true;
+                bigmap._aim_from = { mx, my };          -- (where the mouse was: moving it from there gives it back)
                 bigmap.pad_t = os.clock();
                 local sp = 700 * dt;
                 local nx = ret[1] * w + sp * (math.abs(stx) ^ 1.7) * (stx < 0 and -1 or 1);
@@ -388,8 +389,20 @@ function bigmap.draw()
                 if (ny > h_ - m) then view.cy = view.cy - (ny - (h_ - m)) / view.zoom; ny = h_ - m; bigmap.follow = false; end
                 ret[1], ret[2] = nx / w, ny / h_;
             end
-            -- the mouse moved: it's the pointer again
-            if (bigmap._lastm ~= nil and (math.abs(mx - bigmap._lastm[1]) > 3 or math.abs(my - bigmap._lastm[2]) > 3)) then bigmap.aim = false; end
+            -- the mouse used again (moved a little from where it was, however slowly, or a click or the wheel
+            -- over the map): it's the pointer again
+            if (bigmap.aim) then
+                local a = bigmap._aim_from;
+                if (a == nil) then a = { mx, my }; bigmap._aim_from = a; end
+                local moved = math.abs(mx - a[1]) > 4 or math.abs(my - a[2]) > 4;
+                local okio, io = pcall(imgui.GetIO);
+                local wheel = okio and io ~= nil and io.MouseWheel ~= nil and io.MouseWheel ~= 0;
+                local click = hov and (imgui.IsMouseClicked(0) or imgui.IsMouseClicked(1));
+                -- (an A / X press stands in for a click at the crosshair: that's not the mouse)
+                if (moved or ((click or wheel) and not bigmap._pad_x and bigmap.a_down == nil)) then
+                    bigmap.aim, bigmap._aim_from = false, nil;
+                end
+            end
             bigmap._lastm = { mx, my };
             local aiming = bigmap.aim and bigmap.focus == 'map' and config.get('pad_on');
             local mhov = hov;       -- (the real mouse over the map: for real clicks)
