@@ -16,6 +16,8 @@ local canvas  = require('ui.mapcanvas');
 local marks   = require('ui.marks');
 local pad     = require('core.pad');
 local keys    = require('core.keys');
+local members = require('core.members');
+local follow  = require('core.follow');
 local C, u32, tip, tw = theme.C, theme.u32, theme.tip, theme.tw;
 
 local panel = {
@@ -278,8 +280,12 @@ local function next_swatch(name)
     zd.set_color(name, SWATCHES[nxt]);
 end
 
-local function color_menu(name)
-    local own = zd.color(name);
+-- (acc: for something other than a mob - { get = function () -> own colour, set = function (c), def = default colour })
+local function color_menu(name, acc)
+    local getc = acc and acc.get or function () return zd.color(name); end
+    local setc = acc and acc.set or function (c) setc(c); end
+    local defc = acc and acc.def or colors.kind(zd.is_nm(name) and 'nm' or 'track');
+    local own = getc();
     if (panel.pad.menu ~= nil) then
         -- with the controller: step through the swatches, or back to the default
         local nxt = 1;
@@ -290,19 +296,19 @@ local function color_menu(name)
         end
         local x, y = imgui.GetCursorScreenPos();
         local lh = imgui.GetTextLineHeight();
-        if (mi('     Marker colour: next')) then zd.set_color(name, SWATCHES[nxt]); panel.pad.menu.done = false; end
-        local cur = own or colors.kind(zd.is_nm(name) and 'nm' or 'track');
+        if (mi('     Marker colour: next')) then setc(SWATCHES[nxt]); panel.pad.menu.done = false; end
+        local cur = own or defc;
         imgui.GetWindowDrawList():AddCircleFilled({ x + 9, y + lh / 2 + 1 }, 5.5, u32({ cur[1], cur[2], cur[3], 1 }), 16);
-        if (own ~= nil and mi('     Use the default colour')) then zd.set_color(name, nil); end
+        if (own ~= nil and mi('     Use the default colour')) then setc(nil); end
         return;
     end
     if (not imgui.BeginMenu('Marker colour')) then return; end
-    imgui.TextColored(C.muted, own and 'Its own colour on the maps, compass and markers.' or 'Using the NM / placeholder / tracked colour.');
+    imgui.TextColored(C.muted, own and 'Its own colour on the maps, compass and markers.' or (acc and 'Using the default colour.' or 'Using the NM / placeholder / tracked colour.'));
     local dl = imgui.GetWindowDrawList();
     for i, c in ipairs(SWATCHES) do
         if (i > 1 and (i - 1) % 5 ~= 0) then imgui.SameLine(); end
         local x, y = imgui.GetCursorScreenPos();
-        if (imgui.InvisibleButton('##ns_sw' .. i, { 22, 22 })) then zd.set_color(name, c); end
+        if (imgui.InvisibleButton('##ns_sw' .. i, { 22, 22 })) then setc(c); end
         local hov = imgui.IsItemHovered();
         local same = own and math.abs(own[1] - c[1]) < 0.01 and math.abs(own[2] - c[2]) < 0.01 and math.abs(own[3] - c[3]) < 0.01;
         dl:AddCircleFilled({ x + 11, y + 11 }, 9, u32({ c[1], c[2], c[3], 1 }), 20);
@@ -310,16 +316,16 @@ local function color_menu(name)
     end
     panel.cbuf = panel.cbuf or { 1, 1, 1 };
     if (imgui.IsWindowAppearing ~= nil and imgui.IsWindowAppearing()) then
-        local cur = own or colors.kind(zd.is_nm(name) and 'nm' or 'track');
+        local cur = own or defc;
         panel.cbuf[1], panel.cbuf[2], panel.cbuf[3] = cur[1], cur[2], cur[3];
     end
     imgui.PushItemWidth(220);
     local okc, changed = pcall(imgui.ColorEdit3, 'Any colour##ns_ce', panel.cbuf);
     imgui.PopItemWidth();
-    if (okc and changed) then zd.set_color(name, panel.cbuf); end
+    if (okc and changed) then setc(panel.cbuf); end
     if (own ~= nil) then
         imgui.Separator();
-        if (imgui.MenuItem('Use the default colour')) then zd.set_color(name, nil); end
+        if (imgui.MenuItem('Use the default colour')) then setc(nil); end
     end
     imgui.EndMenu();
 end
@@ -327,6 +333,7 @@ end
 local function draw_ctx()
     local pv = push_popup();
     local M = panel.pad.menu;
+    if (panel.ctx_at ~= nil) then pcall(imgui.SetNextWindowPos, panel.ctx_at, ImGuiCond_Appearing or 8); end
     if (imgui.BeginPopup('##ns_ctx')) then
         if (M ~= nil) then
             M.k = 0;
@@ -337,7 +344,18 @@ local function draw_ctx()
             local dl = imgui.GetWindowDrawList();
             local x, y = imgui.GetCursorScreenPos();
             local nm = zd.is_nm(c.name);
-            if (c.kind == 'idx') then
+            if (c.kind == 'member') then
+                local m = c.m or { name = c.name };
+                local head = c.name .. ((m.ally and '  (alliance)') or '  (party)');
+                imgui.TextColored(members.color(m), theme.safe(head));
+                imgui.Separator();
+                if (mi('Track ' .. c.name, nil, members.tracked(c.name))) then members.set_track(c.name, not members.tracked(c.name)); end
+                local following = follow.name == c.name;
+                if (mi(following and 'Stop guiding' or ('Guide to ' .. c.name))) then if (following) then follow.set(nil); else follow.set(c.name); end; end
+                imgui.Separator();
+                color_menu(c.name, { get = function () return members.own_color(c.name); end,
+                    set = function (v) members.set_color(c.name, v); end, def = m.ally and colors.ALLY or colors.PARTY });
+            elseif (c.kind == 'idx') then
                 local head = ('%s  %03X'):fmt(c.name, c.idx);
                 label(dl, x, y, head, { nm = nm, ph = zd.ph_of(c.idx, c.name), custom = zd.is_custom(c.name) }, 360);
                 imgui.Dummy({ math.min(360, tw(head) + 120), imgui.GetTextLineHeight() });
@@ -387,8 +405,14 @@ local function draw_ctx()
     pop_popup(pv);
 end
 
-local function open_ctx(kind, name, idx, by_pad)
-    panel.ctx = { kind = kind, name = name, idx = idx };
+local function open_ctx(kind, name, idx, by_pad, m)
+    panel.ctx = { kind = kind, name = name, idx = idx, m = m };
+    -- (opened with the controller: at the row it's on - the cursor's still at the row's start - not at the mouse)
+    panel.ctx_at = nil;
+    if (by_pad) then
+        local x, y = imgui.GetCursorScreenPos();
+        panel.ctx_at = { x + 40, y + imgui.GetTextLineHeight() + 8 };
+    end
     imgui.OpenPopup('##ns_ctx');
     panel.pad.menu = by_pad and { i = 1, n = 1, k = 0, act = nil } or nil;
 end
@@ -607,6 +631,86 @@ local function draw_helm_rows(dl, q, x0, lw, lh, rh, cbw)
     return #rows;
 end
 
+-- Party and alliance members in this zone, above the HELM points and mobs: tick = track (compass, a marker over
+-- them, a ring on the maps), the dot = their colour, the name = guide to them (right click / X: the menu)
+local function draw_party_rows(dl, q, lw, lh, rh, cbw)
+    local list = game.party();
+    local terms = panel.terms(q);
+    local rows = {};
+    for _, m in ipairs(list) do
+        local hit = #terms == 0;
+        for _, t in ipairs(terms) do if ((m.name or ''):lower():find(t, 1, true)) then hit = true; break; end end
+        if (hit and m.name ~= nil and m.name ~= '') then rows[#rows + 1] = m; end
+    end
+    if (#rows == 0) then return 0; end
+    group_head(dl, ('PARTY (%d)'):fmt(#rows), colors.PARTY, lw);
+    local px, py = game.pos();
+    for _, m in ipairs(rows) do
+        local x, y = imgui.GetCursorScreenPos();
+        local tr = members.tracked(m.name);
+        local following = follow.name == m.name;
+        local mc = members.color(m);
+        if (pad_row()) then
+            local P = panel.pad;
+            if (P.col == 1) then pad_box(dl, x - 1, y + 1, x + 2 + lh + 3, y + 4 + lh + 3);
+            elseif (P.col == 2) then
+                local ccx = x + 2 + cbw + COLW / 2 - 4;
+                pad_box(dl, ccx - 10, y + 1, ccx + 10, y + rh - 1);
+            else pad_box(dl, x + 2 + cbw + COLW + 2, y + 1, x + lw, y + rh - 1); end
+            if (P.act == 'a') then
+                if (P.col == 1) then members.set_track(m.name, not tr);
+                elseif (P.col == 2) then
+                    local own, nxt = members.own_color(m.name), 1;
+                    if (own ~= nil) then
+                        for i, c in ipairs(SWATCHES) do
+                            if (math.abs(own[1] - c[1]) < 0.01 and math.abs(own[2] - c[2]) < 0.01 and math.abs(own[3] - c[3]) < 0.01) then nxt = i % #SWATCHES + 1; end
+                        end
+                    end
+                    members.set_color(m.name, SWATCHES[nxt]);
+                else if (following) then follow.set(nil); else follow.set(m.name); end; end
+            elseif (P.act == 'x') then
+                open_ctx('member', m.name, nil, true, m);
+            end
+            P.act = nil;
+        end
+        -- tick: track
+        local c1, h1 = theme.checkbox('##ns_pm_' .. m.name, '', tr, x + 2, y + 4);
+        if (c1) then members.set_track(m.name, not tr); end
+        if (h1) then tip(tr and 'Tracked: on the compass, a marker over them on screen, a ring on the maps. Click to stop.'
+            or 'Track them: the compass, a marker over them on screen, a ring on the maps.'); end
+        -- colour
+        local ccx, ccy = x + 2 + cbw + COLW / 2 - 4, y + 4 + lh / 2;
+        imgui.SetCursorScreenPos({ ccx - 9, y + 1 });
+        imgui.InvisibleButton('##ns_pmc_' .. m.name, { 18, rh - 2 });
+        local chov = imgui.IsItemHovered();
+        dl:AddCircleFilled({ ccx, ccy }, chov and 6.5 or 5.5, u32({ mc[1], mc[2], mc[3], 1 }), 16);
+        if (members.own_color(m.name) ~= nil) then dl:AddCircle({ ccx, ccy }, 8, u32({ 1, 1, 1, 0.55 }), 16, 1.2); end
+        if (chov) then tip('Their colour on the maps, compass and markers. Click to change.'); end
+        if (imgui.IsItemClicked(0) or imgui.IsItemClicked(1)) then open_ctx('member', m.name, nil, false, m); end
+        -- name: click guides to them (again: stops), right click the menu
+        local nx = x + 2 + cbw + COLW + 6;
+        imgui.SetCursorScreenPos({ nx, y });
+        imgui.InvisibleButton('##ns_pmn_' .. m.name, { math.max(10, x + lw - nx), rh });
+        local hov = imgui.IsItemHovered();
+        if (hov or following) then dl:AddRectFilled({ nx - 2, y + 1 }, { x + lw, y + rh - 1 }, u32({ 1, 1, 1, following and 0.06 or 0.04 }), 6); end
+        dl:AddText({ nx, y + 4 }, u32(mc), m.name);
+        local info;
+        if (following) then info = 'Guiding';
+        elseif (px ~= nil) then info = ('%dy %s'):fmt(math.floor(math.sqrt((m.x - px) ^ 2 + (m.y - py) ^ 2)), game.compass(m.x - px, m.y - py)); end
+        if (info ~= nil) then dl:AddText({ x + lw - 6 - tw(info), y + 4 }, u32(following and theme.NEON2 or C.muted), info); end
+        if (hov) then
+            tip(('%s  (%s)\n%s%s\n\nClick: %s\nRight click: the menu'):fmt(m.name, m.ally and 'alliance' or 'party',
+                m.far and 'Out of view: where the server last said' or 'In view', m.stale and ' (a while ago)' or '',
+                following and 'stop guiding' or 'guide to them'));
+        end
+        if (imgui.IsItemClicked(0)) then if (following) then follow.set(nil); else follow.set(m.name); end; end
+        if (imgui.IsItemClicked(1)) then open_ctx('member', m.name, nil, false, m); end
+        imgui.SetCursorScreenPos({ x, y });
+        imgui.Dummy({ lw, rh });
+    end
+    return #rows;
+end
+
 local function tab_mobs(W)
     -- search + Mobs / All
     local opts = { { 'mobs', 'Mobs', 'Only things you can fight (needs MobDB\'s data; without it, everything)' },
@@ -707,8 +811,10 @@ local function tab_mobs(W)
     local ldl = imgui.GetWindowDrawList();
     local lw = math.floor(theme.avail());
     local rh = lh + 8;
+    panel.pad.k = 0;
+    local np = draw_party_rows(ldl, q, lw, lh, rh, cbw);
     local nh = draw_helm_rows(ldl, q, nil, lw, lh, rh, cbw);
-    if (nh > 0 or #shown > 0) then
+    if (np > 0 or nh > 0 or #shown > 0) then
         group_head(ldl, ('MOBS (%d)'):fmt(#shown), { 1.0, 0.42, 0.72, 1 }, lw);
     end
     -- "all": at the top of the tick column, ticks (track & scan) every mob the list shows now - only the
@@ -742,7 +848,6 @@ local function tab_mobs(W)
         imgui.TextColored(C.muted, theme.safe(zd.dat_ok and (q ~= '' and 'Nothing matches.' or 'No names here.')
             or 'No zone file for this zone. Add custom mobs below, or wide scan.'));
     end
-    panel.pad.k = 0;
     for _, row in ipairs(shown) do
         local x, y = imgui.GetCursorScreenPos();
         if (pad_row()) then

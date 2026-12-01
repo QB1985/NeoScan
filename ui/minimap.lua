@@ -16,6 +16,7 @@ local incursion = require('core.incursion');
 local regime = require('core.regime');
 local timer  = require('core.timer');
 local lights = require('core.lights');
+local members = require('core.members');
 local game   = require('core.game');
 local md     = require('core.mapdata');
 local marks  = require('ui.marks');
@@ -369,7 +370,11 @@ function minimap.draw()
                 local sx, sy = w2s(m.x, m.y);
                 local ex, ey, outside = clamp_to_edge(sx, sy, R - 4 * S);
                 local X, Y_ = cx + ex, cy + ey;
-                local c = m.ally and colors.ALLY or colors.PARTY;
+                local c = members.color(m);
+                if (members.tracked(m.name) and not outside) then
+                    local ph = (t * 1.2) % 1;
+                    dl:AddCircle({ X, Y_ }, 7 * S + ph * 6 * S, marks.U(c, 0.75 * (1 - ph)), 20, 1.4);
+                end
                 if (outside) then
                     marks.edge_arrow(dl, X, Y_, ex, ey, c, 0.7, false, nil, S * 0.8);
                 else

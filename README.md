@@ -66,6 +66,9 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
 - **Rounded habitats:** habitat areas are drawn with smooth curved outlines (switch in Settings > Habitats).
 - **Chimes:** one sound when a tracked placeholder comes into view, a brighter one for a tracked NM.
 - **Controller:** wide scan with a button of your choice, and the whole big map , with a button legend in its corner.
+- **Party in the list:** your party and alliance members in the zone head the mob list. Tick one to track them (the
+  compass, a marker over them on screen, a pulsing ring on the maps), click the dot for their own colour, click the
+  name to be guided to them (right click or X for the menu).
 - **Keyboard shortcuts:** set a key (with Ctrl, Alt or Shift if you like) for the big map, wide scan, the minimap,
   Nearest, dropping a pin, stopping the guide line, the compass, markers and the settings (Settings > Keyboard
   shortcuts). They do nothing while you type in the chat.
@@ -183,7 +186,6 @@ The big map opens by itself while the game's map is open (and closes with it), o
 - `config\addons\neoscan\incursion.lua`, `regime.lua`: incursion places you moved, the training regime you're on.
 - `config\addons\neoscan\lights.lua`: your Abyssea lights, per character.
 - `config\addons\neoscan\incursion_chat.txt`, `regime_chat.txt`, `lights_chat.txt`: the chat lines they read (for fixing the wording).
-- `config\addons\neoscan\partymap.lua`: the request for party members' places, learned from the game.
 - `addons\neoscan\sounds\ph.wav` and `nm.wav`: the chimes. Swap in your own 16-bit WAVs if you like.
 - `addons\neoscan\images\map_fade.png` and `map_arrow.png`: the minimap's soft-fade backdrop and the player arrow,
   from YunaUI (GPL-3.0).

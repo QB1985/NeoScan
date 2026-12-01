@@ -15,6 +15,7 @@ local theme  = require('ui.theme');
 local colors = require('core.colors');
 local game   = require('core.game');
 local marks  = require('ui.marks');
+local members = require('core.members');
 local minimap = require('ui.minimap');
 local pins   = require('core.pins');
 local zd     = require('core.zonedata');
@@ -250,7 +251,7 @@ local function draw_marks(dl, mobs, t)
                 b[cal.up] = b[cal.up] + cal.up_sign * lift;
                 local sx, sy = proj(b[1], b[2], b[3]);
                 if (sx ~= nil and sx > -50 and sx < VW + 50 and sy > -50 and sy < VH + 50) then
-                    local c = colors.mob(m.k, m.n);
+                    local c = m.c or colors.mob(m.k, m.n);
                     local bob = math.sin(t * 3 + m.i) * 2.5 * S;
                     local y = sy - 6 * S + bob;
                     -- a soft glow, then a down-pointing marker with a white edge
@@ -622,7 +623,7 @@ local function draw_compass(dl, dw, mobs, px, py, t)
         local x = xpos(r);
         local f = math.max(0, math.min(1, d / range));
         local rad = 9 - 7.5 * f;                                    -- 9 px close, 1.5 px at the dot range
-        local c = colors.mob(m.k, m.n);
+        local c = m.c or colors.mob(m.k, m.n);
         local a = (m.live and 1 or 0.65) * (off and 0.5 or 1);
         local y = y0 + H / 2;
         if (m.live and m.k ~= 'track') then
@@ -696,6 +697,8 @@ function overlay.draw()
     calibrate();
     local px, py = pe.Movement.LocalPosition.X, pe.Movement.LocalPosition.Y;
     local mobs = minimap.tracked_mobs();
+    -- (party members you track: the same markers and compass dots, in their colours)
+    for _, m in ipairs(members.tracked_list()) do mobs[#mobs + 1] = m; end
     local t = os.clock();
 
     local open, dw = begin_full('NeoScan##overlay');
@@ -730,6 +733,10 @@ function overlay.draw()
         local hv = overlay.compass_hover;
         if (hv.pin ~= nil) then marks.tip(minimap.pin_lines(hv.pin, hv.d), hv.c);
         elseif (hv.helm ~= nil) then marks.tip(minimap.helm_lines(hv.helm.p, hv.helm.s, hv.helm.rt, hv.d), hv.c);
+        elseif (hv.m.member ~= nil) then
+            local mm = hv.m.member;
+            marks.tip({ mm.name or '?', (mm.ally and 'Alliance' or 'Party') .. ' member' .. (mm.far and ' (last known place)' or ''),
+                ('%dy %s'):fmt(math.floor(hv.d), game.compass(hv.m.x - px, hv.m.y - py)) }, hv.c);
         else marks.tip(minimap.mob_lines(hv.m, hv.d, px, py), hv.c); end
     end
 end

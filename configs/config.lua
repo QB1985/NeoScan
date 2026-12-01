@@ -132,6 +132,8 @@ local default_settings = T{
     helm_mining     = false;
     helm_excavation = false;
     helm_clamming   = false;
+    member_colors = T{};       -- party / alliance members: your colour for each (by name)
+    member_track = T{};        -- ...and the ones you track (compass, a marker over them, a ring on the maps)
     keybinds     = T{};        -- keyboard shortcuts: { [action] = { dik = scan code, ctrl, shift, alt } } (Settings > Keyboard shortcuts)
     helm_aliases = T{};        -- extra NPC names: { { n = 'lower-case name', k = 'mining' }, ... }
 };

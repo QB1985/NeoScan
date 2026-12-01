@@ -21,6 +21,7 @@ local md      = require('core.mapdata');
 local habitat = require('core.habitat');
 local marks   = require('ui.marks');
 local canvas  = require('ui.mapcanvas');
+local members = require('core.members');
 local minimap = require('ui.minimap');
 local panel   = require('ui.panel');
 local C, u32, tip = theme.C, theme.u32, theme.tip;
@@ -603,10 +604,15 @@ function bigmap.draw()
             -- party and alliance
             if (not away and config.get('map_party')) then
                 for _, m in ipairs(game.party()) do
-                    local col = m.ally and colors.ALLY or colors.PARTY;
+                    local col = members.color(m);
                     -- (a place that hasn't changed for a while, far away: last known, dimmed)
                     if (m.stale) then col = { col[1] * 0.55, col[2] * 0.55, col[3] * 0.55, 1 }; end
                     local sx, sy = w2s(m.x, m.y);
+                    -- (one you track: a ring that pulses)
+                    if (members.tracked(m.name)) then
+                        local ph = (os.clock() * 1.2) % 1;
+                        dl:AddCircle({ sx, sy }, 9 + ph * 7, marks.U(col, 0.75 * (1 - ph)), 20, 1.6);
+                    end
                     marks.member(dl, sx, sy, 1.1, col);
                     if (names) then marks.otext(dl, sx + 9, sy - 8, (m.name or '') .. (m.stale and ' (last seen)' or ''), col, 0.95); end
                     near(sx, sy, { kind = 'member', m = m, c = col, d = math.sqrt(dist2(m.x, m.y, px, py)) });
@@ -692,7 +698,7 @@ function bigmap.draw()
                     local on = gp ~= nil and gp.id == hover.p.id;
                     if (not away) then pins.set_guide(on and nil or zone, (not on) and hover.p.id or nil); end
                 elseif (hover ~= nil and hover.kind == 'member' and not away) then
-                    follow.set(follow.name == hover.m.name and nil or hover.m.name);
+                    if (follow.name == hover.m.name) then follow.set(nil); else follow.set(hover.m.name); end
                 elseif (hover ~= nil and hover.kind == 'incpt' and not away) then
                     incursion.guide_to(zone, hover.p.key);
                 else
@@ -703,7 +709,8 @@ function bigmap.draw()
             end
             local rclick = (mhov and imgui.IsMouseClicked(1)) or bigmap._pad_x;
             -- (opened with X: at the crosshair; with the mouse: where it is)
-            bigmap._popup_at = bigmap._pad_x and { mx, my } or ((mhov and imgui.IsMouseClicked(1)) and nil or bigmap._popup_at);
+            if (bigmap._pad_x) then bigmap._popup_at = { mx, my };
+            elseif (mhov and imgui.IsMouseClicked(1)) then bigmap._popup_at = nil; end
             bigmap._pad_x = nil;
             if (rclick) then
                 if (hover ~= nil and hover.kind == 'pin' and not hover.p.member and not hover.p.hunt) then
@@ -1242,7 +1249,7 @@ function bigmap.draw_pins(zone, W, away, px, py)
                 imgui.SameLine(W - theme.pill_w(on and 'Stop' or 'Guide') - 4);
                 local c, h = theme.pill('##ns_follow_' .. m.name, on and 'Stop' or 'Guide', on);
                 if (h) then tip(on and 'Stop guiding to them' or ('A line on the ground to %s, following them'):fmt(m.name)); end
-                if (c) then follow.set(on and nil or m.name); end
+                if (c) then if (on) then follow.set(nil); else follow.set(m.name); end end
             end
             imgui.Spacing();
         end

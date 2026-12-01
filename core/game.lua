@@ -94,54 +94,13 @@ end
 -- one 0x0A0 per member in the zone - { id, zone, x, height, north }. NeoScan asks the same way.
 game.member_pos = {};       -- [server id] = { x, y, zone, t }
 
--- Which request gets those answers isn't the same everywhere, so NeoScan learns it from the game: when
--- answers come in that NeoScan didn't ask for (you opened the game's map), the short packet the game sent
--- just before them is the request. It's kept in config\addons\neoscan\partymap.lua and used from then on.
-local recent_out = {};      -- the game's last few outgoing packets: { id, bytes = { ... }, t }
-local SKIP = { [0x015] = true, [0x016] = true, [0x0F4] = true, [0x0F5] = true, [0x0F6] = true,
-    [0x01A] = true, [0x037] = true, [0x05B] = true, [0x05C] = true, [0x0B5] = true, [0x0B6] = true,
-    [0x03A] = true, [0x029] = true, [0x0E7] = true, [0x0E8] = true, [0x00D] = true, [0x011] = true,
-    [0x0D2] = true };     -- (0x0D2: NeoScan's first guess, which doesn't get answers here)
-local learned = nil;        -- { id, bytes }
-local learned_loaded = false;
+-- (The request carries your zone number: the server ignores it otherwise. NeoScan used to try to learn it
+-- from the game, which picked up the wrong packet; that's no longer used, and partymap.lua can go.)
 local our_ask_t = -100;
 
-local function req_file() return require('core.zonedata').root() .. 'partymap.lua'; end
-local function load_learned()
-    if (learned_loaded) then return learned; end
-    learned_loaded = true;
-    local ok, res = pcall(function () return loadfile(req_file())(); end);
-    if (ok and type(res) == 'table' and type(res.id) == 'number' and type(res.bytes) == 'table') then learned = res; end
-    return learned;
-end
-
-function game.on_packet_out(e)
-    if (SKIP[e.id] or os.clock() - our_ask_t < 0.05) then return; end
-    local d = e.data_modified or e.data;
-    if (d == nil or #d > 16) then return; end           -- (a request is tiny)
-    local bytes = {};
-    for i = 1, #d do bytes[i] = d:byte(i); end
-    recent_out[#recent_out + 1] = { id = e.id, bytes = bytes, t = os.clock() };
-    if (#recent_out > 10) then table.remove(recent_out, 1); end
-end
-
-local function learn_from_game()
-    if (learned ~= nil and os.clock() - our_ask_t < 2.0) then return; end      -- (the answer to ours)
-    local best = nil;
-    for i = #recent_out, 1, -1 do
-        local r = recent_out[i];
-        if (os.clock() - r.t <= 1.5) then best = r; break; end
-    end
-    if (best == nil) then return; end
-    local l = load_learned();
-    if (l ~= nil and l.id == best.id) then return; end
-    learned = { id = best.id, bytes = best.bytes };
-    require('core.zonedata').write_file(req_file(), '-- NeoScan: the request the game sends for party members\' places on its map (learned)\n', learned);
-    if (game.say) then game.say(('Learned how the map asks for party members\' places (0x%03X): they\'ll update at any distance now.'):fmt(best.id)); end
-end
+function game.on_packet_out(e) end      -- (no longer needed: kept so the hookup in neoscan.lua stays harmless)
 
 function game.on_party_map(e)
-    pcall(learn_from_game);
     local d = e.data_modified or e.data;
     local id = struct.unpack('L', d, 0x04 + 0x01);
     local zone = struct.unpack('H', d, 0x08 + 0x01);
@@ -169,15 +128,10 @@ function game.party_tick(every)
     if (not need) then return; end
     ask_t = os.clock();
     our_ask_t = os.clock();
-    local l = load_learned();
-    if (l ~= nil) then
-        local b = {};
-        for i, v in ipairs(l.bytes) do b[i] = v; end
-        b[3], b[4] = 0, 0;      -- (the sync count: the game fills it in)
-        AshitaCore:GetPacketManager():AddOutgoingPacket(l.id, b);
-    else
-        AshitaCore:GetPacketManager():AddOutgoingPacket(0xD2, { 0xD2, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 });
-    end
+    -- 0x0D2 (map group): { header, ZoneNo (uint32) } - the server answers only when the zone is yours
+    local z = zone or 0;
+    AshitaCore:GetPacketManager():AddOutgoingPacket(0xD2, { 0xD2, 0x04, 0x00, 0x00,
+        bit.band(z, 0xFF), bit.band(bit.rshift(z, 8), 0xFF), bit.band(bit.rshift(z, 16), 0xFF), bit.band(bit.rshift(z, 24), 0xFF) });
 end
 
 -- Party (1-5) and alliance (6-17) members in this zone, at any distance: { { name, x, y, ally, hpp, idx, far, stale }, ... }
