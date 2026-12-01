@@ -337,7 +337,7 @@ local function draw_ctx()
             local x, y = imgui.GetCursorScreenPos();
             local nm = zd.is_nm(c.name);
             if (c.kind == 'idx') then
-                local head = ('%s  0x%03X'):fmt(c.name, c.idx);
+                local head = ('%s  %03X'):fmt(c.name, c.idx);
                 label(dl, x, y, head, { nm = nm, ph = zd.ph_of(c.idx, c.name), custom = zd.is_custom(c.name) }, 360);
                 imgui.Dummy({ math.min(360, tw(head) + 120), imgui.GetTextLineHeight() });
                 imgui.Separator();
@@ -434,9 +434,9 @@ local function draw_idx_rows(dl, row, x, lw, lh, rh, cbw, hit)
         local tc, th = theme.checkbox('##ns_ti_' .. i, '', zd.is_track_idx(i), ix, ry + 3);
         if (tc) then zd.toggle_track_idx(i, row.name); end
         if (th) then tip(zd.is_track_idx(i) and 'This spawn is tracked. Click to stop.' or 'Track just this spawn (the minimap shows it).'); end
-        local hx = ('0x%03X'):fmt(i);
+        local hx = ('%03X'):fmt(i);
         dl:AddText({ ix + cbw, ry + 3 }, u32(hit and theme.NEON2 or C.muted), hx);
-        local nx = ix + cbw + tw('0x000') + 12;
+        local nx = ix + cbw + tw('000') + 12;
         local e = z.ph[i];
         local own = (e ~= nil and (e.n == nil or e.n == row.name)) and e.nm or nil;
         local ph = own or row.ph;
@@ -455,7 +455,7 @@ local function draw_idx_rows(dl, row, x, lw, lh, rh, cbw, hit)
         imgui.InvisibleButton('##ns_ir_' .. i, { math.max(10, rx + lw - nx), rh - 2 });
         if (imgui.IsItemHovered()) then
             dl:AddRectFilled({ rx + 20, ry }, { rx + lw, ry + rh - 2 }, u32({ 1, 1, 1, 0.035 }), 5);
-            local t = { ('%s  0x%03X  (%d)'):fmt(row.name, i, i) };
+            local t = { ('%s  %03X  (%d)'):fmt(row.name, i, i) };
             if (own) then t[#t + 1] = 'Placeholder for ' .. own; elseif (row.ph) then t[#t + 1] = 'Placeholder for ' .. row.ph .. ' (whole name)'; end
             if (wtext) then t[#t + 1] = live and 'In view now' or ('Last wide scan: ' .. wtext); end
             t[#t + 1] = '';
@@ -499,13 +499,29 @@ local function draw_hctx()
 end
 
 -- The HELM rows: one per gathering type this zone has, ticked to track like a mob
+-- The search box's text as its comma-separated parts (trimmed, lower case, empty ones dropped)
+function panel.terms(q)
+    local out = {};
+    for t in tostring(q or ''):lower():gmatch('[^,]+') do
+        t = t:gsub('^%s+', ''):gsub('%s+$', '');
+        if (t ~= '') then out[#out + 1] = t; end
+    end
+    return out;
+end
+
 local function draw_helm_rows(dl, q, x0, lw, lh, rh, cbw)
     local counts = helm.counts();
     local rows = {};
     for _, ty in ipairs(helm.TYPES) do
         local c = counts[ty.key];
         local here = c.known > 0 or zd.by_name[ty.name] ~= nil or zd.is_track(ty.name);
-        if (here and (q == '' or ty.name:lower():find(q, 1, true) or ('helm'):find(q, 1, true))) then
+        local hit = (q == '');
+        if (not hit) then
+            for _, t in ipairs(panel.terms(q)) do
+                if (ty.name:lower():find(t, 1, true) or ('helm'):find(t, 1, true)) then hit = true; break; end
+            end
+        end
+        if (here and hit) then
             rows[#rows + 1] = { ty = ty, c = c };
         end
     end
@@ -601,7 +617,7 @@ local function tab_mobs(W)
     if (undo ~= nil and (os.time() - undo.t > 8 or undo.zone ~= zd.zone)) then panel.undo = nil; undo = nil; end
     local cl = undo and 'Undo' or 'Clear';
     local cw = math.max(theme.pill_w('Clear'), theme.pill_w('Undo'));
-    theme.input('##ns_search', panel.search, 48, W - sw - cw - 14, 'Search names or IDs (0x1A3)', true);
+    theme.input('##ns_search', panel.search, 48, W - sw - cw - 14, 'Search names or IDs (1A3), commas for more', true);
     local ih = theme.pill_h() + 4;
     local cc, ch = theme.pill('##ns_clear', cl, undo ~= nil, sx + W - sw - cw - 6, sy + (ih - theme.pill_h()) / 2);
     if (ch) then tip(undo and 'Put the ticks back.' or 'Untick everything (track & scan) in this zone.'); end
@@ -628,24 +644,35 @@ local function tab_mobs(W)
     imgui.Dummy({ W, 0 });
 
     local q = (panel.search[1] or ''):lower();
+    local terms = panel.terms(q);
+    if (#terms == 0) then q = ''; end
     local rows = zd.rows(config.get('list_mode'));
     local shown = {};
-    -- a spawn's hex ID finds it too: "0x1a", "1A3", or any hex with a digit in it ("x" alone: 0x...)
-    local hq = q:gsub('^%s+', ''):gsub('%s+$', '');
-    local hex = nil;
-    if (hq:match('^0x%x*$')) then hex = hq:sub(3);
-    elseif (hq:match('^%x+$') and hq:find('%d')) then hex = hq; end
-    if (hex == '') then hex = nil; end
+    -- several searches at once, comma separated ("crab, 1A3, bat"): a row shows when any of them finds it.
+    -- A spawn's hex ID finds it too: "1A3", "0x1a", or any hex with a digit in it
+    local hexes = {};
+    for _, t in ipairs(terms) do
+        local hex = nil;
+        if (t:match('^0x%x*$')) then hex = t:sub(3);
+        elseif (t:match('^%x+$') and t:find('%d')) then hex = t; end
+        if (hex ~= nil and hex ~= '') then hexes[#hexes + 1] = hex; end
+    end
     local hits = {};
     for _, r in ipairs(rows) do
         if (helm.type_of(r.name) == nil) then
             local h = nil;
-            if (hex ~= nil) then
+            for _, hex in ipairs(hexes) do
                 for _, i in ipairs(r.idxs) do
                     if (('%03x'):fmt(i):find(hex, 1, true)) then h = h or {}; h[i] = true; end
                 end
             end
-            if (q == '' or r.lname:find(q, 1, true) or (r.ph and r.ph:lower():find(q, 1, true)) or h ~= nil) then
+            local found = (q == '') or h ~= nil;
+            if (not found) then
+                for _, t in ipairs(terms) do
+                    if (r.lname:find(t, 1, true) or (r.ph and r.ph:lower():find(t, 1, true))) then found = true; break; end
+                end
+            end
+            if (found) then
                 shown[#shown + 1] = r;
                 hits[r.name] = h;
             end
@@ -848,7 +875,7 @@ local function tab_results(W)
     for _, e in ipairs(list) do
         local r = e.r;
         local x, y = imgui.GetCursorScreenPos();
-        local name = r.name or ('0x%03X'):fmt(r.idx);
+        local name = r.name or ('%03X'):fmt(r.idx);
         local tracked = zd.tracked(r.idx, r.name);
         local c, h = theme.checkbox('##ns_rt_' .. r.idx, '', zd.is_track_idx(r.idx) or (r.name and zd.is_track(r.name)), x + 2, y + 4);
         if (c) then
@@ -874,7 +901,7 @@ local function tab_results(W)
         local dtext = r.x and ('%dy %s'):fmt(math.floor(e.d), game.compass(r.x - (px or 0), r.y - (py or 0))) or '?';
         dl:AddText({ x + lw - 8 - tw(dtext), y + 4 }, u32(tracked and colors.TRACK or C.text), dtext);
         if (hov) then
-            tip(('%s  0x%03X  (%d)\n%s%s\n\nRight click: track, placeholder...'):fmt(name, r.idx, r.idx,
+            tip(('%s  %03X  (%d)\n%s%s\n\nRight click: track, placeholder...'):fmt(name, r.idx, r.idx,
                 lv ~= '' and (lv .. '  -  ') or '', 'scanned ' .. game.ago(os.time() - (r.t or 0)) .. ' ago'));
         end
         imgui.SetCursorScreenPos({ x, y });

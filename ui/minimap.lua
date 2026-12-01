@@ -159,7 +159,7 @@ function minimap.tracked_helm()
 end
 
 function minimap.mob_lines(m, d, px, py)
-    local lines = { ('%s  0x%03X'):fmt(m.n or '?', m.i or 0) };
+    local lines = { ('%s  %03X'):fmt(m.n or '?', m.i or 0) };
     if (m.k == 'nm') then lines[#lines + 1] = 'Notorious monster'; end
     if (m.ph) then lines[#lines + 1] = 'Placeholder for ' .. m.ph; end
     lines[#lines + 1] = ('%dy %s'):fmt(math.floor(d), game.compass(m.x - px, m.y - py));

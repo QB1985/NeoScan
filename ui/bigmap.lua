@@ -810,7 +810,7 @@ function bigmap.draw()
                         (follow.name == hover.m.name) and 'Guiding you to them (right-click to stop)' or 'Right-click: guide me to them' }, hover.c);
                 else
                     local r = hover.r;
-                    local lines = { ('%s  0x%03X'):fmt(r.name or '?', r.idx) };
+                    local lines = { ('%s  %03X'):fmt(r.name or '?', r.idx) };
                     if (hover.nm) then lines[#lines + 1] = 'Notorious monster'; end
                     if (hover.ph) then lines[#lines + 1] = 'Placeholder for ' .. hover.ph; end
                     if (r.lvl and r.lvl > 0) then lines[#lines + 1] = 'Level ' .. r.lvl; end

@@ -206,7 +206,7 @@ function scan.on_packet_in(e)
 
     if (name ~= nil) then
         if (zd.note_seen(idx, name, typ, config.get('auto_custom'))) then
-            say(('New custom mob for this zone: %s (0x%03X, found by wide scan)'):fmt(name, idx));
+            say(('New custom mob for this zone: %s (%03X, found by wide scan)'):fmt(name, idx));
         end
         if (zd.tracked(idx, name) and helm.type_of(name) == nil) then
             local d2 = math.sqrt(dx * dx + dy * dy);
@@ -275,7 +275,7 @@ function scan.tick()
                             local nm, ph = zd.is_nm(name), zd.ph_of(i, name);
                             local d = math.sqrt((x - px) ^ 2 + (y - py) ^ 2);
                             local what = nm and 'NM up' or (ph and ('Placeholder for ' .. ph) or ((extra == 'boss') and 'Incursion boss' or ((extra == 'bonus') and 'Incursion bonus target' or 'Tracked')));
-                            say(('%s: %s (0x%03X) %dy %s'):fmt(what, name, i, math.floor(d), game.compass(x - px, y - py)));
+                            say(('%s: %s (%03X) %dy %s'):fmt(what, name, i, math.floor(d), game.compass(x - px, y - py)));
                         end
                         zd.note_seen(i, name, nil, false);
                     end

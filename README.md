@@ -128,7 +128,7 @@ Beside the big map (the **List** button shows or hides it):
 | --- | --- |
 | **WIDE SCAN** | Asks for a wide scan, the same request the game's Wide Scan sends (once every 10 seconds). |
 | **Filter** switch | Turns filtering of the game's Wide Scan list on or off. With nothing ticked, the list shows everything. |
-| **Mobs** | HELM points first, then mobs. WATCH tick: track it (maps, compass, markers) and show it in wide scan, both at once; a dot means only one of them, or only some spawns (right-click the name for just one). **Clear** (click twice) unticks everything in the zone. COLOR: its colour on the maps, compass and markers (click to change; a ring means you picked it). Click a name to see its spawns or recorded points; right-click for placeholder, NM, habitat, **marker colour** and so on. The search box finds names and spawn IDs (e.g. `0x1A3` or `1a3`). Add custom mobs at the bottom. |
+| **Mobs** | HELM points first, then mobs. WATCH tick: track it (maps, compass, markers) and show it in wide scan, both at once; a dot means only one of them, or only some spawns (right-click the name for just one). **Clear** (click twice) unticks everything in the zone. COLOR: its colour on the maps, compass and markers (click to change; a ring means you picked it). Click a name to see its spawns or recorded points; right-click for placeholder, NM, habitat, **marker colour** and so on. The search box finds names and spawn IDs (e.g. `1A3`), several at once separated by commas (`crab, 1A3, bat`). Add custom mobs at the bottom. |
 | **Results** | What the last scan found, nearest first, with level, distance and direction. |
 | **Habitats** | Every mob seen in this zone. Click one to show its area strongly (the rest are faint); right-click to forget it. |
 
