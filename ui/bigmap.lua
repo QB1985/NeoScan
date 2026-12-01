@@ -3,8 +3,7 @@
 -- tracked HELM points, everything the last scan found, and a mob's habitat.
 --
 -- Opened from the minimap's corner button, the controller button set in Settings, or /nscan bigmap.
--- Drag to pan, mouse wheel to zoom. With a controller: D-pad pans, the right stick zooms, RB moves to
--- the mob list (D-pad, A ticks, X its menu) and LB back to the map, Y re-centres, B backs out / closes.
+-- Drag to pan, mouse wheel to zoom. The controller's buttons are in the legend in its corner.
 local imgui   = require('imgui');
 local config  = require('configs.config');
 local theme   = require('ui.theme');
@@ -587,8 +586,6 @@ function bigmap.draw()
                 local where = away and ('%.0f, %.0f%s'):fmt(wx, wy, g and ('   (' .. g .. ')') or '')
                     or ('%.0f, %.0f   %dy from you'):fmt(wx, wy, math.floor(math.sqrt(dist2(wx, wy, px, py))));
                 marks.otext(dl, cx0 + 8, cy0 + h_ - lh - 6, where, { 1, 1, 1 }, 0.85);
-            else
-                marks.otext(dl, cx0 + 8, cy0 + h_ - lh - 6, 'Drag to move, wheel to zoom.  Controller: D-pad pans, right stick zooms, RB list / LB map, Y re-centre, B back', C.muted, 0.8);
             end
             if (e == nil or md.game_pic(e) == nil) then
                 local why = (e == nil) and md.why(zone, nil) or (md.diag[e.zone .. '_' .. e.floor] or md.why(zone, e));
