@@ -543,7 +543,7 @@ function minimap.draw()
             local e = md.current(helm.zone, px, py, pz);
             local g = md.grid(e, px, py);
             local text = g and ('(' .. g .. ')') or '(-)';
-            if (e ~= nil and #md.entries(helm.zone) > 1) then text = text .. '  map ' .. e.floor; end
+            if (e ~= nil and #md.entries(helm.zone) > 1) then text = text .. '  Map ' .. md.map_no(helm.zone, e.floor); end
             local tw = imgui.CalcTextSize(text);
             marks.otext(dl, cx - tw / 2, yb, text, ACC, g and 0.95 or 0.5);
             yb = yb + 18 * S;

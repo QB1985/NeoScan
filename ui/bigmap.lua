@@ -291,7 +291,7 @@ function bigmap.draw()
 
             -- header: title, zone (and floor), toggles, close
             local tw_, th = theme.title(dl, x0, y0, 'NEOSCAN', 3, 1.15);
-            local zn = game.zone_name(zone) .. ((#entries > 1 and e ~= nil) and ('  -  map ' .. e.floor) or '');
+            local zn = game.zone_name(zone) .. ((#entries > 1 and e ~= nil) and ('  -  Map ' .. md.map_no(zone, e.floor)) or '');
             dl:AddText({ x0 + tw_ + 12, y0 + th - imgui.GetTextLineHeight() - 1 }, u32(away and C.text or C.muted), theme.fit(zn, W * 0.4));
             theme.pb.skip = true;       -- (close and settings aren't on the controller's row: B closes)
             local c, h = theme.icon_button('##ns_bm_close', x0 + W - 18, y0 + (th - 18) / 2, 'close');
@@ -341,7 +341,7 @@ function bigmap.draw()
             if (gc) then config.toggle('show_panel'); end
             if (#entries > 1) then
                 local opts = away and {} or { { -1, 'Auto' } };
-                for _, en in ipairs(entries) do opts[#opts + 1] = { en.floor, tostring(en.floor) }; end
+                for i, en in ipairs(entries) do opts[#opts + 1] = { en.floor, tostring(i) }; end    -- (as the game numbers its maps)
                 local sw = theme.segmented_w(opts);
                 imgui.SetCursorScreenPos({ math.max(xx + 6, rx + W - sw), ry });
                 local pk = theme.segmented('##ns_bm_floor', opts, bigmap.floor or -1);
@@ -1522,8 +1522,8 @@ function bigmap.draw_incursion(zone, W, px, py, pz)
         local maps = md.entries(zone);
         if (#maps > 1) then
             local fl = ip.floor or (maps[ip.map or 1] or maps[1]).floor;
-            local cm, hm = theme.pill('##ns_inc_map_' .. key, ('Map %s'):fmt(tostring(fl)), false);
-            if (hm) then tip('The map it\'s on (as the big map\'s floor buttons number them).\nPress for the next map: it goes to the same grid square there.\nThen drag it on the map if it needs moving; right-click "Here" to undo.'); end
+            local cm, hm = theme.pill('##ns_inc_map_' .. key, ('Map %s'):fmt(tostring(md.map_no(zone, fl))), false);
+            if (hm) then tip('The map it\'s on (the game\'s map number, as the big map\'s floor buttons show it).\nPress for the next map: it goes to the same grid square there.\nThen drag it on the map if it needs moving; right-click "Here" to undo.'); end
             if (cm) then
                 local nxt = maps[1];
                 for i, en in ipairs(maps) do if (en.floor == fl) then nxt = maps[i % #maps + 1]; break; end end

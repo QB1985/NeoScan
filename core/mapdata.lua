@@ -110,6 +110,13 @@ function md.entries(zone)
     return out;
 end
 
+-- The game's own number for a zone's map ("Map #2" in the map menu): its place among the zone's maps, in the
+-- order the game lists them. (floor is the map table's own id for it, e.g. 15 for Maze of Shakrami's Map #1.)
+function md.map_no(zone, floor)
+    for i, en in ipairs(md.entries(zone)) do if (en.floor == floor) then return i; end end
+    return floor;
+end
+
 -- Every zone the game has a map for: { zid, ... } (read once from the map table)
 function md.zones()
     if (md._zones ~= nil) then return md._zones; end
