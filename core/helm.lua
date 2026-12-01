@@ -73,6 +73,13 @@ function helm.tracked(ty)
     return config.get('helm_' .. ty.key) == true or zd.is_track(ty.name);
 end
 
+-- Ticked (WATCH) in this zone's list: what gets the on-screen markers and the Nearest guide. (Showing a
+-- kind on the minimap in every zone doesn't make it a target.)
+function helm.ticked(ty)
+    if (type(ty) == 'string') then ty = helm.BY_KEY[ty] or helm.BY_NAME[ty]; end
+    return ty ~= nil and zd.is_track(ty.name);
+end
+
 function helm.everywhere(ty) return config.get('helm_' .. ty.key) == true; end
 
 ----------------------------------------------------------------------------------------------------

@@ -54,7 +54,7 @@ local function helm_up(want)
     local out = {};
     for _, p in ipairs(helm.points()) do
         local ty = helm.BY_NAME[p.t];
-        if (ty ~= nil and helm.tracked(ty)) then
+        if (ty ~= nil and helm.ticked(ty)) then
             local s = helm.state(p);
             if (s == want) then out[#out + 1] = { p = p, ty = ty }; end
         end
@@ -64,7 +64,7 @@ end
 local function helm_hot(p)
     local ty = helm.BY_NAME[p.t];
     local s = helm.state(p);
-    return ty ~= nil and helm.tracked(ty) and (s == 'active' or s == 'stale');
+    return ty ~= nil and helm.ticked(ty) and (s == 'active' or s == 'stale');
 end
 
 -- The nearest tracked mob or HELM point: in view first, else one wide scan saw lately (or a point that's

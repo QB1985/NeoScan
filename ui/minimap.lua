@@ -142,12 +142,12 @@ function minimap.tracked_mobs()
     return kept;
 end
 
--- Tracked HELM points that are up (seen now, or probably still there): { p, x, y, z, ty, s, rt, c, live }
+-- HELM points ticked in this zone's list that are up (seen now, or probably still there): { p, x, y, z, ty, s, rt, c, live }
 function minimap.tracked_helm()
     local out = {};
     for _, p in ipairs(helm.points()) do
         local ty = helm.BY_NAME[p.t];
-        if (ty ~= nil and helm.tracked(ty)) then
+        if (ty ~= nil and helm.ticked(ty)) then
             local s, rt = helm.state(p);
             if (s == 'active' or s == 'stale') then
                 out[#out + 1] = { p = p, x = p.x, y = p.y, z = (p.z ~= nil and p.z ~= 0) and p.z or nil, ty = ty, s = s, rt = rt,
