@@ -14,7 +14,7 @@
 
 addon.name    = 'NeoScan';
 addon.author  = 'KS1985 (wide scan filter from filterscan by atom0s)';
-addon.version = '1.19.1';
+addon.version = '1.19.2';
 addon.desc    = 'Wide scan with a panel and a minimap: filter the list, mark NM placeholders, track mobs and HELM points.';
 addon.link    = '';
 
@@ -134,6 +134,7 @@ ashita.events.register('text_in', 'neoscan_text_in_cb', function (e)
     if (not ok and not incursion._err) then incursion._err = true; say('incursion error: ' .. tostring(err)); end
     pcall(timer.on_text, e);
     pcall(lights.on_text, e);
+    pcall(scan.on_text, e);
     local ok2, err2 = pcall(regime.on_text, e);
     if (not ok2 and not regime._err) then regime._err = true; say('training regime error: ' .. tostring(err2)); end
 end);

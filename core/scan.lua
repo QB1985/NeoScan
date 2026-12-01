@@ -12,6 +12,7 @@ local scan = {
     results  = {},      -- idx -> { idx, name, lvl, typ, x, y, t, id } from wide scan (this zone)
     live     = {},      -- idx -> { name, x, y, z } tracked mobs the client can see right now
     heights  = {},      -- idx -> { name, z } the height each was last seen at (this zone)
+    dead     = {},      -- idx -> os.time() it was seen defeated (its scan spot is dropped; a later scan brings it back)
     scan_id  = 0,       -- goes up with every scan
     busy     = false,   -- a scan is coming in
     started  = 0,       -- os.clock() the scan was asked for
@@ -153,7 +154,7 @@ function scan.on_packet_in(e)
         if (struct.unpack('b', e.data_modified, 0x80 + 0x01) == 1) then return; end   -- (mog house)
         local zid = struct.unpack('H', e.data_modified, 0x30 + 0x01);
         local sub = struct.unpack('H', e.data_modified, 0x9E + 0x01);
-        scan.results, scan.live, scan.found, scan.heights = {}, {}, {}, {};
+        scan.results, scan.live, scan.found, scan.heights, scan.dead = {}, {}, {}, {}, {};
         scan.busy, scan.count, scan.shown, scan.last_t = false, 0, 0, nil;
         zd.set_zone(zid, sub);
         return;
@@ -194,6 +195,7 @@ function scan.on_packet_in(e)
     local px, py = game.pos();
     local r = scan.results[idx];
     if (r == nil) then r = { idx = idx }; scan.results[idx] = r; end
+    scan.dead[idx] = nil;       -- (in a scan again: up again)
     r.name, r.lvl, r.typ, r.t, r.id = name, lvl, typ, os.time(), scan.scan_id;
     r.dx, r.dy = dx, dy;
     if (px ~= nil) then r.x, r.y = px + dx, py + dy; end
@@ -282,7 +284,60 @@ function scan.tick()
                 end
             end
         end
+        -- tracked ones in view a moment ago and not now: defeated (HP 0, or the dead / despawning status), or gone from
+        -- well inside view (a defeated mob's body goes; one walking away fades at the edge) - their scan spots go too,
+        -- rather than lingering on the maps until they're stale
+        if (ok and ent ~= nil) then
+            local px, py = game.pos();
+            for i, m in pairs(scan.live) do
+                if (live[i] == nil) then
+                    local gone = false;
+                    pcall(function ()
+                        if (bit.band(ent:GetRenderFlags0(i), 0x200) == 0x200) then
+                            local st = ent:GetStatus(i);
+                            gone = ent:GetHPPercent(i) == 0 or st == 2 or st == 3 or zd.clean(ent:GetName(i)) ~= m.name;
+                        elseif (px ~= nil) then
+                            gone = ((m.x - px) ^ 2 + (m.y - py) ^ 2) < 38 * 38;
+                        end
+                    end);
+                    if (gone) then scan.mark_dead(i); end
+                end
+            end
+        end
         scan.live = live;
+    end
+end
+
+-- A tracked mob seen defeated: its last scan spot is dropped
+function scan.mark_dead(i)
+    scan.results[i] = nil;
+    scan.dead[i] = os.time();
+end
+
+-- The chat says one was defeated ("Name defeats the Crawler.", "The Crawler falls to the ground."): when it's
+-- one wide scan saw that isn't in view, the nearest of that name is taken as the one
+local DEFEAT = { '^.- defeats? the (.-)%.$', '^.- defeats? (.-)%.$', '^the (.-) falls to the ground%.$', '^(.-) falls to the ground%.$',
+    '^the (.-) was defeated', '^(.-) was defeated' };
+function scan.on_text(e)
+    if (e == nil or e.message == nil) then return; end
+    for part in e.message:gmatch('[^\r\n\7]+') do
+        local s = part:gsub('[\30\31\127].', ''):gsub('[%z\1-\31]', ''):gsub('^%s+', ''):gsub('%s+$', '');
+        local ls = s:lower();
+        if (ls:find('defeat', 1, true) or ls:find('falls to the ground', 1, true)) then
+            local who = nil;
+            for _, pat in ipairs(DEFEAT) do who = ls:match(pat); if (who ~= nil) then break; end end
+            if (who ~= nil and who ~= '') then
+                local px, py = game.pos();
+                local best, bd = nil, math.huge;
+                for i, r in pairs(scan.results) do
+                    if (scan.live[i] == nil and r.name ~= nil and r.name:lower() == who and r.x ~= nil) then
+                        local d = (px ~= nil) and ((r.x - px) ^ 2 + (r.y - py) ^ 2) or 0;
+                        if (d < bd) then best, bd = i, d; end
+                    end
+                end
+                if (best ~= nil) then scan.mark_dead(best); end
+            end
+        end
     end
 end
 
