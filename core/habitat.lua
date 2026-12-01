@@ -47,6 +47,94 @@ local function build_grid(zid, name, rec)
     return g;
 end
 
+----------------------------------------------------------------------------------------------------
+-- The file. Each mob's marks are written as short strings (p = "x,y,h;x,y,h;...", e = "a,b;a,b;...",
+-- zs = "h,h,...") and each zone in a function of its own: a plain table of tables runs into Lua's limit
+-- of 65536 constants in one chunk once there are enough habitats, and then the file can't be read back.
+----------------------------------------------------------------------------------------------------
+local function num(v)
+    if (v == math.floor(v)) then return tostring(math.floor(v)); end
+    return (('%.1f'):fmt(v):gsub('%.0$', ''));
+end
+
+local function encode(rec)
+    local out = {};
+    local ps = {};
+    for i, p in ipairs(rec.pts or {}) do
+        ps[i] = num(p[1]) .. ',' .. num(p[2]) .. (p[3] ~= nil and (',' .. num(p[3])) or '');
+    end
+    out.p = table.concat(ps, ';');
+    if (rec.edges ~= nil) then
+        local es = {};
+        for i, e in ipairs(rec.edges) do es[i] = e[1] .. ',' .. e[2]; end
+        out.e = table.concat(es, ';');
+    end
+    if (rec.zs ~= nil) then
+        local zs = {};
+        for i, z in ipairs(rec.zs) do zs[i] = num(z); end
+        out.zs = table.concat(zs, ',');
+    end
+    for k, v in pairs(rec) do
+        if (k ~= 'pts' and k ~= 'edges' and k ~= 'zs' and (type(v) == 'number' or type(v) == 'string' or type(v) == 'boolean')) then out[k] = v; end
+    end
+    return out;
+end
+
+local function decode(rec)
+    if (type(rec) ~= 'table' or type(rec.p) ~= 'string') then return rec; end
+    local r = {};
+    for k, v in pairs(rec) do if (k ~= 'p' and k ~= 'e' and k ~= 'zs') then r[k] = v; end end
+    r.pts = {};
+    for a in rec.p:gmatch('[^;]+') do
+        local x, y, h = a:match('^([^,]+),([^,]+),?([^,]*)$');
+        if (x ~= nil) then r.pts[#r.pts + 1] = { tonumber(x), tonumber(y), tonumber(h) }; end
+    end
+    if (type(rec.e) == 'string') then
+        r.edges = {};
+        for a, b in rec.e:gmatch('(%d+),(%d+)') do r.edges[#r.edges + 1] = { tonumber(a), tonumber(b) }; end
+    end
+    if (type(rec.zs) == 'string') then
+        r.zs = {};
+        for h in rec.zs:gmatch('[^,]+') do r.zs[#r.zs + 1] = tonumber(h); end
+    end
+    return r;
+end
+
+local function write_db(path)
+    local f = io.open(path, 'w+');
+    if (f == nil) then return false; end
+    f:write('-- NeoScan habitats: where each mob has been seen, for every zone.\n');
+    f:write('-- p = "x,y,h;..." (the outline\'s marks), e = "a,b;..." (its edges), zs = the heights seen at\n');
+    f:write('local H = {};\n');
+    local zones = {};
+    for zid in pairs(db) do if (type(zid) == 'number') then zones[#zones + 1] = zid; end end
+    table.sort(zones);
+    for _, zid in ipairs(zones) do
+        local names = {};
+        for n in pairs(db[zid]) do names[#names + 1] = n; end
+        table.sort(names);
+        if (#names > 0) then
+            f:write(('H[%d] = (function () return {\n'):fmt(zid));
+            for _, n in ipairs(names) do
+                local e = encode(db[zid][n]);
+                local keys = {};
+                for k in pairs(e) do keys[#keys + 1] = k; end
+                table.sort(keys);
+                local parts = {};
+                for _, k in ipairs(keys) do
+                    local v = e[k];
+                    parts[#parts + 1] = ('%s = %s'):fmt(k, type(v) == 'string' and ('%q'):fmt(v) or tostring(v));
+                end
+                f:write(('    [%q] = { %s },\n'):fmt(n, table.concat(parts, ', ')));
+            end
+            f:write('} end)();\n');
+        end
+    end
+    f:write('return H;\n');
+    f:close();
+    return true;
+end
+
 function habitat.load()
     db, grid, hulls = {}, {}, {};
     local f = file();
@@ -55,6 +143,11 @@ function habitat.load()
         if (ashita.fs.exists(path)) then
             local ok, res = pcall(function () return loadfile(path)(); end);
             if (ok and type(res) == 'table') then
+                for zid, z in pairs(res) do
+                    if (type(z) == 'table') then
+                        for n, rec in pairs(z) do z[n] = decode(rec); end
+                    end
+                end
                 db = res;
                 if (path ~= f) then print('[NeoScan] habitat.lua could not be read; using the backup copy.'); end
                 return;
@@ -72,14 +165,14 @@ function habitat.save()
     if (habitat.no_save) then return; end
     local f = file();
     local tmp = f .. '.new';
-    if (not zd.write_file(tmp, '-- NeoScan habitats: where each mob has been seen. [zoneId] = { [name] = { pts = { {x, y}, ... } } }\n', db)) then return; end
+    if (not write_db(tmp)) then return; end
     if (ashita.fs.exists(f)) then
         os.remove(f .. '.bak');
         os.rename(f, f .. '.bak');
     end
     if (not os.rename(tmp, f)) then
         -- (couldn't swap: write it in place)
-        zd.write_file(f, '-- NeoScan habitats: where each mob has been seen. [zoneId] = { [name] = { pts = { {x, y}, ... } } }\n', db);
+        write_db(f);
         os.remove(tmp);
     end
     dirty = false;
