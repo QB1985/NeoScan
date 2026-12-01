@@ -1,0 +1,44 @@
+NeoScan
+Copyright (c) 2026 QB1985
+
+NeoScan is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License as published by the Free Software Foundation, version 3
+(see LICENSE). It is distributed WITHOUT ANY WARRANTY.
+
+It includes work from:
+
+* filterscan (Ashita addon) by atom0s, Copyright (c) 2021 Ashita Development Team, under the
+  GNU General Public License version 3 or later: reading the zone's NPC list from the game's DAT
+  files, the zone-in packet fields, and filtering the wide scan list by name, index or hex index.
+  GPL-3.0 code may be combined with AGPL-3.0 code (GPL-3.0 section 13).
+
+* NeoHelm (same author): the minimap and HELM point recording (ui/minimap.lua, core/helm.lua).
+  The minimap's map-table / floor lookup and its look follow YunaUI by YunasXI (GPL-3.0), and the
+  map-table approach comes from boussole by loonsies. YunaUI's mapsimg pictures, fonts and images
+  are read from its own install when present; none are copied into NeoScan.
+
+* targetlines (Ashita addon): how to put a point in the game world on the screen with the game's view
+  and projection matrices, and the actor position / bone offsets (ui/overlay.lua).
+
+* XICamera / fancycompass (Ashita addons): the camera pointer the compass reads (ui/overlay.lua).
+
+* ubermap (Ashita addon): reading the controller through Ashita's xinput_button event and its button
+  numbering (core/pad.lua).
+
+* NeoCrafty (AGPL-3.0, same author): the YunaUI theme in ui/theme.lua.
+
+* XIUI / HXUI: the menu-name memory signature used to tell when the map is open
+  (signature credited there to Velyn).
+
+* MobDB (optional, read only): when MobDB is installed, its data folder tells NeoScan which names
+  are notorious monsters and their levels. Nothing from MobDB is copied into NeoScan.
+
+* xiNavmeshes by LandSandBoat (github.com/LandSandBoat/xiNavmeshes), GNU General Public License
+  version 2: the navigation meshes (made with Recast) behind the walkable guide paths. They are not
+  part of NeoScan's code: tools/navconvert.py turns them into the separate data files in
+  config\addons\neoscan\navmesh\ (a copy of their license is kept there). Reading Detour's tile
+  format, the path search over its polygons and the funnel that pulls the path tight follow
+  Recast & Detour by Mikko Mononen (zlib license).
+
+* bg-wiki (www.bg-wiki.com), "CatsEyeXI Content/Crystal Warrior Incursions": the incursion zones, phases,
+  kill counts, monsters, bosses, places and optional objectives in core/incursion.lua.
