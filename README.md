@@ -1,7 +1,6 @@
 # NeoScan
 
-**filterscan** and **NeoHelm** in one addon, restyled after YunaUI (the same look as NeoPoints, NeoCrafty and NeoVentures).
-Ashita v4, CatsEyeXI.
+
 
 Open the game's map and the NeoScan panel comes up next to it, with the minimap on screen the whole time:
 
