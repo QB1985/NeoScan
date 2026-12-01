@@ -1596,7 +1596,10 @@ function bigmap.draw_habitats(zone, W, away)
         end
         dl:AddCircleFilled({ x + ind + 6, y + lh / 2 + 1 }, 4.5, marks.U(col, 0.95), 12);
         imgui.SetCursorScreenPos({ x + ind + 16, y });
-        if (imgui.Selectable(n .. '##nsbh_' .. n, sel == n)) then
+        local clicked = imgui.Selectable(n .. '##nsbh_' .. n, sel == n);
+        -- (the controller: down from the tabs goes through the names, A picks)
+        if (theme.pb_item(x, y - 1, x + W - 10, y + lh + 2)) then clicked = true; end
+        if (clicked) then
             local pick = (sel ~= n) and n or nil;
             if (away) then bigmap.hab = pick; else habitat.selected = pick; end
             if (pick ~= nil and not config.get('bigmap_habitat')) then config.set('bigmap_habitat', true); end

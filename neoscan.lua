@@ -14,7 +14,7 @@
 
 addon.name    = 'NeoScan';
 addon.author  = 'KS1985 (wide scan filter from filterscan by atom0s)';
-addon.version = '1.18.10';
+addon.version = '1.18.11';
 addon.desc    = 'Wide scan with a panel and a minimap: filter the list, mark NM placeholders, track mobs and HELM points.';
 addon.link    = '';
 
