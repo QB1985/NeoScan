@@ -1,0 +1,47 @@
+name: Release
+
+# A release for each new version: when a push to main changes neoscan.lua and its addon.version has no tag
+# yet, tag it v<version> and publish a zip of the addon (a neoscan folder, ready for addons\ashita).
+on:
+  push:
+    branches: [main]
+    paths: ['neoscan.lua']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version from neoscan.lua
+        id: ver
+        run: |
+          v=$(grep -oP "addon.version\s*=\s*'\K[^']+" neoscan.lua)
+          if [ -z "$v" ]; then echo "No addon.version found in neoscan.lua"; exit 1; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then
+            echo "v$v is already released."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the zip
+        if: steps.ver.outputs.exists != 'true'
+        run: |
+          mkdir -p dist/neoscan
+          rsync -a --exclude '.git' --exclude '.github' --exclude 'dist' ./ dist/neoscan/
+          cd dist && zip -qr "neoscan-v${{ steps.ver.outputs.version }}.zip" neoscan
+
+      - name: Create the release
+        if: steps.ver.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.ver.outputs.version }}" \
+            "dist/neoscan-v${{ steps.ver.outputs.version }}.zip" \
+            --target "${{ github.sha }}" \
+            --title "NeoScan ${{ steps.ver.outputs.version }}" \
+            --generate-notes
