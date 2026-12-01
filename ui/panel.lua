@@ -1104,7 +1104,7 @@ local function tab_map(W)
         theme.row_slider('##ns_msc', 'Scale', 'map_scale', 0.5, 2.5, 0.05, pct, 'The whole minimap bigger or smaller:\nthe map, its markers and its text.');
         theme.row_slider('##ns_msz', 'Size', 'map_size', 120, 500, 10, '%d px', 'How much of the screen the map itself takes (before scale).');
         theme.row_slider('##ns_mrg', 'Range', 'map_range', 15, 300, 5, yalms, 'Yalms from the middle to the edge.\nThe mouse wheel over the map zooms too.');
-        theme.row_pick('##ns_mgr', 'Backdrop', 'map_ground', minimap.GROUNDS, 'Soft fade needs YunaUI\'s pictures.');
+        theme.row_pick('##ns_mgr', 'Backdrop', 'map_ground', minimap.GROUNDS, 'Soft fade, a dark disc, or nothing behind the minimap.');
         if (config.get('map_ground') == 'dark') then theme.row_slider('##ns_mop', 'Darkness', 'map_opacity', 0, 1, 0.05, pct); end
         theme.row_switch('##ns_mrot', 'Turn with you', 'map_rotate', 'Off: north is always up.');
         theme.row_switch('##ns_msq', 'Square map', 'map_square');

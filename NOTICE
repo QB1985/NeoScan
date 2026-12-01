@@ -14,8 +14,12 @@ It includes work from:
 
 * NeoHelm (same author): the minimap and HELM point recording (ui/minimap.lua, core/helm.lua).
   The minimap's map-table / floor lookup and its look follow YunaUI by YunasXI (GPL-3.0), and the
-  map-table approach comes from boussole by loonsies. YunaUI's mapsimg pictures, fonts and images
-  are read from its own install when present; none are copied into NeoScan.
+  map-table approach comes from boussole by loonsies. Two of YunaUI's pictures are copied into
+  images/ (map_fade.png, the minimap's soft-fade backdrop, and map_arrow.png, the player arrow),
+  under YunaUI's GPL-3.0 (combined with AGPL-3.0 under GPL-3.0 section 13).
+
+* TeX Gyre Adventor by GUST (fonts/texgyreadventor-regular.otf), under the GUST Font License
+  (see fonts/GUST-texgyreadventor.txt): the map font, the same one YunaUI uses.
 
 * targetlines (Ashita addon): how to put a point in the game world on the screen with the game's view
   and projection matrices, and the actor position / bone offsets (ui/overlay.lua).

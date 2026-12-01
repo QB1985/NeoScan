@@ -65,8 +65,8 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
 Copy the `neoscan` folder into `Vanacore\addons\ashita\`, then `/addon load neoscan`.
 Unload **filterscan** and **NeoHelm**, and take them out of your startup script, because NeoScan does both jobs now.
 The HELM points NeoHelm recorded are brought over automatically the first time.
-YunaUI isn't needed. NeoScan carries its own map font. When YunaUI is installed, NeoScan also borrows its minimap's
-soft-fade backdrop and player arrow; without it, a dark backdrop and NeoScan's own arrow.
+YunaUI isn't needed: NeoScan carries its own copies of the map font, the minimap's soft-fade backdrop and the
+player arrow.
 
 ## The minimap
 
@@ -176,6 +176,8 @@ The big map opens by itself while the game's map is open (and closes with it), o
 - `config\addons\neoscan\incursion_chat.txt`, `regime_chat.txt`: the chat lines they read (for fixing the wording).
 - `config\addons\neoscan\partymap.lua`: the request for party members' places, learned from the game.
 - `addons\neoscan\sounds\ph.wav` and `nm.wav`: the chimes. Swap in your own 16-bit WAVs if you like.
+- `addons\neoscan\images\map_fade.png` and `map_arrow.png`: the minimap's soft-fade backdrop and the player arrow,
+  from YunaUI (GPL-3.0).
 - `addons\neoscan\fonts\texgyreadventor-regular.otf`: the map font, TeX Gyre Adventor by GUST (GUST Font License,
   see `GUST-texgyreadventor.txt`).
 - Both are shared by all your characters. Settings such as positions and colours are saved per character.
@@ -183,7 +185,7 @@ The big map opens by itself while the game's map is open (and closes with it), o
 ## Credits
 
 - **filterscan** by atom0s (Ashita, GPL-3.0): the wide scan filter and reading the zone's NPC list.
-- **YunaUI** by YunasXI (GPL-3.0): the look, plus the zone map pictures and the map-table and floor lookup.
+- **YunaUI** by YunasXI (GPL-3.0): the look, the minimap's soft-fade backdrop and player arrow, and the map-table and floor lookup.
 - **boussole** by loonsies: the approach of reading the game's own map table.
 - **XIUI / HXUI**: how to tell the map is open.
 - **targetlines**: putting game-world positions on the screen (the nameplate markers).
