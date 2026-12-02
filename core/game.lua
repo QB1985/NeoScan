@@ -62,10 +62,26 @@ function game.height()
 end
 
 -- Something at height z, against you: 0 on your level, 1 above, -1 below, nil (unknown, or the filter's off)
+-- (only where the zone has floors: more than one map. A one-map zone's hills aren't floors - a habitat or mob
+-- up a slope isn't on another level)
+local floors_of = {};
+local function has_floors()
+    local zone = game.zone();
+    if (zone == nil) then return false; end
+    local v = floors_of[zone];
+    if (v == nil) then
+        local ok, n = pcall(function () return #require('core.mapdata').entries(zone); end);
+        v = ok and n > 1;
+        if (ok and n > 0) then floors_of[zone] = v; end     -- (the map table not read yet: asked again later)
+    end
+    return v;
+end
+
 function game.level(z)
     if (z == nil) then return nil; end
     local config = require('configs.config');
     if (config.get('level_mode') == 'off') then return nil; end
+    if (not has_floors()) then return 0; end
     local h = game.height();
     if (h == nil) then return nil; end
     local R = tonumber(config.get('level_range')) or 8;

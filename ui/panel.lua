@@ -1299,7 +1299,7 @@ local function tab_map(W)
 
     if (fold('Above and below you', 'levels')) then
         theme.row_pick('##ns_lvm', 'On other floors', 'level_mode', { { 'dim', 'Dim them' }, { 'hide', 'Hide them' }, { 'off', 'Show all' } },
-            'Tracked mobs and habitats above or below you on the maps:\ndimmed with a small up / down arrow, or left out.\nMobs are judged by where they were last seen up close (wide scan\ndoesn\'t give heights), habitats by the heights their mobs were seen at.');
+            'Tracked mobs and habitats above or below you on the maps (in zones with\nfloors: more than one map - not hills): dimmed with a small up / down\narrow, or left out.\nMobs are judged by where they were last seen up close (wide scan\ndoesn\'t give heights), habitats by the heights their mobs were seen at.');
         if (config.get('level_mode') ~= 'off') then
             theme.row_slider('##ns_lvr', 'Your level', 'level_range', 3, 30, 1, '%d y',
                 'How far up or down still counts as your floor (yalms).\nSmaller tells close floors apart; bigger keeps slopes and stairs together.');

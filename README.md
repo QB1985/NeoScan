@@ -61,8 +61,8 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
   name in its light's colour. They're exact once the game reads them out (resting with /heal, or the Conflux
   Surveyor); each "body emits a faint / mild / strong ... light" since then is added by its strength and marked
   `~`. `?` is a light not read out yet.
-- **Floors:** tracked mobs and habitats above or below you are dimmed with a small arrow, or hidden (settings: Map >
-  Above and below you). Mobs go by where they were last seen up close; habitats learn the heights mobs are seen at.
+- **Floors:** in zones with floors (more than one map), tracked mobs and habitats above or below you are dimmed with
+  a small arrow, or hidden (settings: Map > Above and below you). One-map zones' hills don't count. Mobs go by where they were last seen up close; habitats learn the heights mobs are seen at.
 - **Rounded habitats:** habitat areas are drawn with smooth curved outlines (switch in Settings > Habitats).
 - **Chimes:** one sound when a tracked placeholder comes into view, a brighter one for a tracked NM.
 - **Controller:** wide scan with a button of your choice, and the whole big map , with a button legend in its corner.
