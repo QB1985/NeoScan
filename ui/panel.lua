@@ -441,12 +441,35 @@ local function name_tip(row)
     tip(table.concat(lines, '\n'));
 end
 
+-- What you have targeted in the game (<t>): { idx, name } for this frame's list, and its mark on a row
+panel.tgt = { idx = 0, name = nil };
+local function read_target()
+    local idx = 0;
+    pcall(function () idx = AshitaCore:GetMemoryManager():GetTarget():GetTargetIndex(0) or 0; end);
+    panel.tgt.idx = idx;
+    panel.tgt.name = (idx > 0) and zd.clean(game.entity_name(idx) or '') or nil;
+end
+local TGT_C = { 1.00, 0.84, 0.36, 1 };
+local function target_mark(dl, x0, y0, x1, y1)
+    dl:AddRectFilled({ x0, y0 }, { x1, y1 }, u32({ TGT_C[1], TGT_C[2], TGT_C[3], 0.10 }), 5);
+    dl:AddRect({ x0, y0 }, { x1, y1 }, u32({ TGT_C[1], TGT_C[2], TGT_C[3], 0.75 }), 5, 0, 1.4);
+    dl:AddRectFilled({ x0, y0 + 3 }, { x0 + 3, y1 - 3 }, u32(TGT_C), 2);
+end
+-- Is a row (a name and its spawns) what you have targeted?
+local function row_is_target(name, idxs)
+    local t = panel.tgt;
+    if (t.idx == 0) then return false; end
+    for _, i in ipairs(idxs or {}) do if (i == t.idx) then return true; end end
+    return t.name ~= nil and t.name == name and (idxs == nil or #idxs == 0);
+end
+
 local function draw_idx_rows(dl, row, x, lw, lh, rh, cbw, hit)
     local z = zd.z();
     for _, i in ipairs(row.idxs) do
       if (hit == nil or hit[i]) then                 -- (an ID search shows only the spawns it found)
         local rx, ry = imgui.GetCursorScreenPos();
         local ix = rx + 26;
+        if (panel.tgt.idx == i) then target_mark(dl, rx + 20, ry, rx + lw, ry + rh - 2); end
         local padme = pad_row();
         if (padme) then
             local P = panel.pad;
@@ -647,6 +670,7 @@ local function draw_party_rows(dl, q, lw, lh, rh, cbw)
     local px, py = game.pos();
     for _, m in ipairs(rows) do
         local x, y = imgui.GetCursorScreenPos();
+        if (panel.tgt.idx ~= 0 and m.idx == panel.tgt.idx) then target_mark(dl, x - 1, y, x + lw, y + rh - 1); end
         local tr = members.tracked(m.name);
         local following = follow.name == m.name;
         local mc = members.color(m);
@@ -712,6 +736,7 @@ local function draw_party_rows(dl, q, lw, lh, rh, cbw)
 end
 
 local function tab_mobs(W)
+    read_target();
     -- search + Mobs / All
     local opts = { { 'mobs', 'Mobs', 'Only things you can fight (needs MobDB\'s data; without it, everything)' },
                    { 'all', 'All', 'Every name in the zone file, NPCs too' } };
@@ -850,6 +875,7 @@ local function tab_mobs(W)
     end
     for _, row in ipairs(shown) do
         local x, y = imgui.GetCursorScreenPos();
+        if (row_is_target(row.name, row.idxs)) then target_mark(ldl, x - 1, y, x + lw, y + rh - 1); end
         if (pad_row()) then
             local P = panel.pad;
             if (P.col == 1) then pad_box(ldl, x - 1, y + 1, x + 2 + lh + 3, y + 4 + lh + 3);
