@@ -192,10 +192,14 @@ function scan.on_packet_in(e)
     scan.last_in = os.clock();
     scan.count = scan.count + 1;
 
+    -- one seen defeated lately: the server's wide scan still lists a body until it fades (several seconds, up to
+    -- about half a minute), so a scan then isn't it up again - it's left off until it's been gone a while (a mob
+    -- back up in view clears this at once)
+    if (scan.dead[idx] ~= nil and os.time() - scan.dead[idx] < scan.DEAD_HOLD) then return; end
     local px, py = game.pos();
     local r = scan.results[idx];
     if (r == nil) then r = { idx = idx }; scan.results[idx] = r; end
-    scan.dead[idx] = nil;       -- (in a scan again: up again)
+    scan.dead[idx] = nil;       -- (in a scan again, after the body's had time to fade: up again)
     r.name, r.lvl, r.typ, r.t, r.id = name, lvl, typ, os.time(), scan.scan_id;
     r.dx, r.dy = dx, dy;
     if (px ~= nil) then r.x, r.y = px + dx, py + dy; end
@@ -304,9 +308,13 @@ function scan.tick()
                 end
             end
         end
+        -- (one marked defeated that's in view and up again: respawned)
+        for i in pairs(live) do scan.dead[i] = nil; end
         scan.live = live;
     end
 end
+
+scan.DEAD_HOLD = 45;        -- seconds a defeated mob's scan sightings are ignored (its body is still listed)
 
 -- A tracked mob seen defeated: its last scan spot is dropped
 function scan.mark_dead(i)

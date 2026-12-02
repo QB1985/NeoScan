@@ -80,7 +80,7 @@ local function nearest_bonus(px, py, who)
     local best, bd = nil, math.huge;
     local now = os.clock();
     for i, m in pairs(scan.live) do
-        if (m.name:lower() == who and (hunt.dead[i] == nil or now - hunt.dead[i] > 30)) then
+        if (m.name:lower() == who and (hunt.dead[i] == nil or now - hunt.dead[i] > scan.DEAD_HOLD)) then
             local d = (m.x - px) ^ 2 + (m.y - py) ^ 2;
             if (d < bd) then best, bd = { i = i, n = m.name, x = m.x, y = m.y, live = true }, d; end
         end
@@ -90,7 +90,7 @@ local function nearest_bonus(px, py, who)
     local t = os.time();
     for i, r in pairs(scan.results) do
         if (r.name ~= nil and r.x ~= nil and r.name:lower() == who and t - (r.t or 0) <= keep
-                and (hunt.dead[i] == nil or now - hunt.dead[i] > 30)) then
+                and (hunt.dead[i] == nil or now - hunt.dead[i] > scan.DEAD_HOLD)) then
             local d = (r.x - px) ^ 2 + (r.y - py) ^ 2;
             if (d < bd) then best, bd = { i = i, n = r.name, x = r.x, y = r.y, live = false }, d; end
         end
@@ -119,7 +119,7 @@ local function nearest(px, py)
         end
     end
     for i, m in pairs(scan.live) do
-        if (hunt.dead[i] == nil or now - hunt.dead[i] > 30) then
+        if (hunt.dead[i] == nil or now - hunt.dead[i] > scan.DEAD_HOLD) then
             local d = (m.x - px) ^ 2 + (m.y - py) ^ 2;
             if (d < bd) then best, bd = { i = i, n = m.name, x = m.x, y = m.y, live = true }, d; end
         end
@@ -130,7 +130,7 @@ local function nearest(px, py)
     local t = os.time();
     for i, r in pairs(scan.results) do
         if (r.name ~= nil and r.x ~= nil and t - (r.t or 0) <= keep and zd.tracked(i, r.name)
-                and (hunt.dead[i] == nil or now - hunt.dead[i] > 30)) then
+                and (hunt.dead[i] == nil or now - hunt.dead[i] > scan.DEAD_HOLD)) then
             local d = (r.x - px) ^ 2 + (r.y - py) ^ 2;
             if (d < bd) then best, bd = { i = i, n = r.name, x = r.x, y = r.y, live = false }, d; end
         end
@@ -199,7 +199,7 @@ function hunt.tick()
     if (hunt.idx ~= nil) then
         local down = is_down(ent, hunt.idx, hunt.name);
         if (down == true or not zd.tracked(hunt.idx, hunt.name)) then
-            if (down == true) then hunt.dead[hunt.idx] = now; end
+            if (down == true) then hunt.dead[hunt.idx] = now; pcall(scan.mark_dead, hunt.idx); end
             hunt.idx, hunt.name = nil, nil;
         elseif (down == false) then
             hunt.live, hunt.lost_t = true, nil;
