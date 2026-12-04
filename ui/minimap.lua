@@ -582,30 +582,41 @@ function minimap.draw()
                 yb = yb + 18 * S;
             end
         end
-        -- Abyssea's lights, "Pearl: 120" each with its name in its colour, wrapped to the map's width
+        -- Abyssea's lights: just the numbers, each in its light's colour, between dim bars ("120 | 0 | 40 | ...", in
+        -- the game's order: pearl, ebon, golden, silvery, azure, ruby, amber), wrapped to the map's width if need be
         -- (the rows counted here size the space for the next frame)
         if (li_on) then
-            local items, gapx = {}, 10 * S;
+            local sep = ' | ';
+            local sw = imgui.CalcTextSize(sep);
+            local items = {};
             for _, k in ipairs(lights.ORDER) do
-                local nm, val = lights.NAMES[k] .. ': ', lights.text(k);
-                local w1, w2 = imgui.CalcTextSize(nm), imgui.CalcTextSize(val);
-                items[#items + 1] = { k = k, nm = nm, val = val, w1 = w1, w = w1 + w2 };
+                local val = lights.text(k);
+                items[#items + 1] = { k = k, val = val, w = imgui.CalcTextSize(val) };
             end
             local rows, row, rw, maxw = {}, {}, 0, size - 8 * S;
             for _, it in ipairs(items) do
-                local add = (#row > 0 and gapx or 0) + it.w;
+                local add = (#row > 0 and sw or 0) + it.w;
                 if (#row > 0 and rw + add > maxw) then rows[#rows + 1] = { row, rw }; row, rw = {}, 0; add = it.w; end
                 row[#row + 1] = it; rw = rw + add;
             end
             if (#row > 0) then rows[#rows + 1] = { row, rw }; end
+            local tipl = nil;
             for _, r in ipairs(rows) do
                 local x = cx - r[2] / 2;
-                for _, it in ipairs(r[1]) do
-                    marks.otext(dl, x, yb, it.nm, lights.COLORS[it.k], 1);
-                    marks.otext(dl, x + it.w1, yb, it.val, { 0.93, 0.92, 0.88 }, 0.95);
-                    x = x + it.w + gapx;
+                for n, it in ipairs(r[1]) do
+                    if (n > 1) then
+                        marks.otext(dl, x, yb, sep, { 0.6, 0.6, 0.66 }, 0.6);
+                        x = x + sw;
+                    end
+                    marks.otext(dl, x, yb, it.val, lights.COLORS[it.k], 1);
+                    -- (hovered: which light it is)
+                    if (mx ~= nil and mx >= x and mx <= x + it.w and my >= yb and my <= yb + 16 * S) then tipl = it.k; end
+                    x = x + it.w;
                 end
                 yb = yb + 18 * S;
+            end
+            if (tipl ~= nil and hovered) then
+                theme.tip(('%s light: %s'):fmt(lights.NAMES[tipl], lights.text(tipl)));
             end
             if (minimap._li_rows ~= #rows) then minimap._li_rows = #rows; end
         end

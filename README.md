@@ -57,8 +57,8 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
   any prowess gained in the zone. Targets whose quota is met are unticked until the regime starts over.
 - **Time remaining:** when an instance or event says in the chat how long you have (incursions, Limbus, Dynamis,
   Abyssea's visitant time, extensions included), a countdown shows under the minimap.
-- **Abyssea lights:** in Abyssea, your lights show under the minimap as `Pearl: 120`, `Azure: 64` and so on, each
-  name in its light's colour. They're exact once the game reads them out (resting with /heal, or the Conflux
+- **Abyssea lights:** in Abyssea, your lights show under the minimap as numbers in their lights' colours, between
+  bars, in the game's order (pearlescent, ebon, golden, silvery, azure, ruby, amber); hover one for its name. They're exact once the game reads them out (resting with /heal, or the Conflux
   Surveyor); each "body emits a faint / mild / strong ... light" since then is added by its strength and marked
   `~`. `?` is a light not read out yet.
 - **Floors:** in zones with floors (more than one map), tracked mobs and habitats above or below you are dimmed with

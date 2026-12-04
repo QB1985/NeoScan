@@ -344,7 +344,13 @@ local function draw_ctx()
             local dl = imgui.GetWindowDrawList();
             local x, y = imgui.GetCursorScreenPos();
             local nm = zd.is_nm(c.name);
-            if (c.kind == 'member') then
+            if (c.kind == 'helmpt') then
+                local p = c.m;
+                local ty = p and helm.BY_NAME[p.t];
+                imgui.TextColored(ty and ty.color or C.text, theme.safe(p and ('%s  %.1f, %.1f'):fmt(p.t, p.x, p.y) or '?'));
+                imgui.Separator();
+                if (p ~= nil and mi('Forget this point')) then helm.forget(p); end
+            elseif (c.kind == 'member') then
                 local m = c.m or { name = c.name };
                 local head = c.name .. ((m.ally and '  (alliance)') or '  (party)');
                 imgui.TextColored(members.color(m), theme.safe(head));
@@ -530,21 +536,6 @@ end
 
 local STATE_TEXT = { active = 'Up now', stale = 'Probably up', gone = 'Not here', unknown = 'Not checked' };
 
--- The right-click menu on a recorded HELM point
-local function draw_hctx()
-    local pv = push_popup();
-    if (imgui.BeginPopup('##ns_hctx')) then
-        local p = panel.hctx;
-        if (p ~= nil) then
-            local ty = helm.BY_NAME[p.t];
-            imgui.TextColored(ty and ty.color or C.text, theme.safe(('%s  %.1f, %.1f'):fmt(p.t, p.x, p.y)));
-            imgui.Separator();
-            if (imgui.MenuItem('Forget this point')) then helm.forget(p); panel.hctx = nil; end
-        end
-        imgui.EndPopup();
-    end
-    pop_popup(pv);
-end
 
 -- The HELM rows: one per gathering type this zone has, ticked to track like a mob
 -- The search box's text as its comma-separated parts (trimmed, lower case, empty ones dropped)
@@ -583,7 +574,23 @@ local function draw_helm_rows(dl, q, x0, lw, lh, rh, cbw)
         local every = helm.everywhere(ty);
         local sc, tr = zd.is_scan(ty.name), helm.tracked(ty);
         local both = sc and tr;
+        local open0 = panel.expanded['helm:' .. ty.key] == true;
+        -- (the controller: the tick, then the name - A opens the points' list, X the menu)
+        local pad_tick = false;
+        if (pad_row()) then
+            local P = panel.pad;
+            if (P.col == 1) then pad_box(dl, x - 1, y + 1, x + 2 + lh + 3, y + 4 + lh + 3);
+            else pad_box(dl, x + 2 + cbw + COLW + 2, y + 1, x + lw, y + rh - 1); end
+            if (P.act == 'a') then
+                if (P.col == 1) then pad_tick = true;
+                elseif (c.known > 0) then panel.expanded['helm:' .. ty.key] = (not open0) or nil; end
+            elseif (P.act == 'x') then
+                open_ctx('name', ty.name, nil, true);
+            end
+            P.act = nil;
+        end
         local c1, h1 = theme.checkbox('##ns_hts_' .. ty.key, '', both, x + 2, y + 4);
+        if (pad_tick) then c1 = true; end
         if (c1) then
             zd.set_scan(ty.name, not both);
             if (not every) then zd.set_track(ty.name, not both); end
@@ -603,6 +610,7 @@ local function draw_helm_rows(dl, q, x0, lw, lh, rh, cbw)
         local hov = imgui.IsItemHovered();
         if (hov) then dl:AddRectFilled({ nx - 16, y + 1 }, { x + lw, y + rh - 1 }, u32({ 1, 1, 1, 0.04 }), 6); end
         if (imgui.IsItemClicked(0) and c.known > 0) then panel.expanded['helm:' .. ty.key] = (not open) or nil; end
+        if (imgui.IsItemClicked(1)) then open_ctx('name', ty.name, nil, false); end
         dl:AddCircleFilled({ nx + 4, y + 4 + lh / 2 }, 4.2, u32({ 0, 0, 0, 0.8 }), 12);
         dl:AddCircleFilled({ nx + 4, y + 4 + lh / 2 }, 3.4, u32(ty.color), 12);
         dl:AddText({ nx + 14, y + 4 }, u32(ty.color), ty.name);
@@ -628,6 +636,12 @@ local function draw_helm_rows(dl, q, x0, lw, lh, rh, cbw)
             for k, e in ipairs(list) do
                 local p = e.p;
                 local rx, ry = imgui.GetCursorScreenPos();
+                if (pad_row()) then
+                    local P = panel.pad;
+                    pad_box(dl, rx + 20, ry, rx + lw, ry + rh - 2);
+                    if (P.act == 'a' or P.act == 'x') then open_ctx('helmpt', p.t, nil, true, p); end
+                    P.act = nil;
+                end
                 local s, rt = helm.state(p);
                 local hot = (s == 'active' or s == 'stale');
                 local ix = rx + 26 + cbw;
@@ -644,13 +658,12 @@ local function draw_helm_rows(dl, q, x0, lw, lh, rh, cbw)
                     tip(('%s  %.1f, %.1f\nSeen up %d time(s), first %s ago\n\nRight click: forget it'):fmt(p.t, p.x, p.y, p.n or 1,
                         game.ago(os.time() - (p.first or os.time()))));
                 end
-                if (imgui.IsItemClicked(1)) then panel.hctx = p; imgui.OpenPopup('##ns_hctx'); end
+                if (imgui.IsItemClicked(1)) then open_ctx('helmpt', p.t, nil, false, p); end
                 imgui.SetCursorScreenPos({ rx, ry });
                 imgui.Dummy({ lw, rh - 2 });
             end
         end
     end
-    draw_hctx();
     return #rows;
 end
 
@@ -1314,7 +1327,7 @@ local function tab_map(W)
         theme.row_switch('##ns_mgd', 'Map grid square', 'map_grid', 'Your square on the in-game map\'s grid, e.g. (K-9), under the zone name.');
         theme.row_switch('##ns_mvt', 'Day, time and weather', 'map_vana', 'Vana\'diel\'s day and time, and the weather (once it has\nchanged or you have zoned since loading), under the map.');
         theme.row_switch('##ns_mtm', 'Time remaining', 'map_timer', 'When an instance or event says in the chat how long you have\n("You have 82 minutes remaining...", "Time remaining: 25 minutes",\n"expelled from Dynamis in..."), a countdown under the map.\nIt goes when you leave that zone.');
-        theme.row_switch('##ns_mli', 'Abyssea lights', 'map_lights', 'In Abyssea, your lights (Pearl, Ebon, Golden, Silvery, Azure, Ruby, Amber)\nin their colours. Exact after the game reads them out (resting\nwith /heal, or the Conflux Surveyor); gains since then are added\nfrom the chat by their strength and marked ~. ? is a light not read out yet.');
+        theme.row_switch('##ns_mli', 'Abyssea lights', 'map_lights', 'In Abyssea, your lights as numbers in their colours, between bars:\npearlescent | ebon | golden | silvery | azure | ruby | amber. Exact after the game reads them out (resting\nwith /heal, or the Conflux Surveyor); gains since then are added\nfrom the chat by their strength and marked ~. ? is a light not read out yet.');
         theme.row_switch('##ns_mro', 'Nearest line', 'map_readout', 'Under the map: the nearest tracked mob in view\n(NMs and placeholders first), else the nearest HELM point that is up.');
     end
 
