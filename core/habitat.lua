@@ -638,7 +638,8 @@ function habitat.tick(is_helm)
         for i = 0, ENT_LAST do
             local sf = ent:GetSpawnFlags(i);
             if (bit.band(sf, 0x10) == 0x10 and bit.band(ent:GetRenderFlags0(i), 0x200) == 0x200 and ent:GetHPPercent(i) > 0) then
-                local name = zd.clean(ent:GetName(i));
+                -- (the zone file's name for the slot, as wide scan and the list use, when the server names it otherwise)
+                local name = zd.name_of(i) or zd.clean(ent:GetName(i));
                 if (name ~= '' and not (is_helm and is_helm(name))) then
                     habitat.mark(zid, name, ent:GetLocalPositionX(i), ent:GetLocalPositionY(i), ent:GetLocalPositionZ(i));
                 end

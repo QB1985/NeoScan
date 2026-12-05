@@ -43,7 +43,7 @@ end
 -- Is the mob at idx (still that name) down? true / false / nil (can't tell: out of view)
 local function is_down(ent, idx, name)
     if (bit.band(ent:GetRenderFlags0(idx), 0x200) ~= 0x200) then return nil; end
-    if (zd.clean(ent:GetName(idx)) ~= name) then return true; end           -- (gone; the slot is someone else's)
+    if (not zd.same_mob(idx, ent:GetName(idx), name)) then return true; end     -- (gone; the slot is someone else's)
     local ok, st = pcall(function () return ent:GetStatus(idx); end);
     if (not ok) then st = 0; end
     return ent:GetHPPercent(idx) == 0 or st == 2 or st == 3;
@@ -101,6 +101,36 @@ end
 -- The nearest tracked mob or HELM point: in view first, else one wide scan saw lately (or a point that's
 -- probably still up). An incursion's bonus target comes first while it's on: hold = true when there's none
 -- in sight but the server said where it is (so its guide leads, not another target)
+-- Someone outside your party / alliance has it claimed (it's theirs to fight)
+local function ours()
+    local ids = {};
+    pcall(function ()
+        local party = AshitaCore:GetMemoryManager():GetParty();
+        for i = 0, 17 do
+            local sid = party:GetMemberServerId(i);
+            if (sid ~= nil and sid ~= 0) then ids[sid] = true; end
+        end
+    end);
+    return ids;
+end
+local function claimed_by_other(i, ids)
+    local c = 0;
+    pcall(function () c = AshitaCore:GetMemoryManager():GetEntity():GetClaimStatus(i) or 0; end);
+    c = bit.band(c, 0xFFFFFFFF);
+    return c ~= 0 and not ids[c];
+end
+
+-- Fighting it now: it's your target, or you / your party have it claimed
+local function engaged(i)
+    if (i == nil) then return false; end
+    local t = 0;
+    pcall(function () t = AshitaCore:GetMemoryManager():GetTarget():GetTargetIndex(0) or 0; end);
+    if (t == i) then return true; end
+    local c = 0;
+    pcall(function () c = AshitaCore:GetMemoryManager():GetEntity():GetClaimStatus(i) or 0; end);
+    return c ~= 0 and ours()[bit.band(c, 0xFFFFFFFF)] == true;
+end
+
 local function nearest(px, py)
     local bw, placed = bonus();
     if (bw ~= nil) then
@@ -118,8 +148,10 @@ local function nearest(px, py)
             end
         end
     end
+    local mine = ours();
     for i, m in pairs(scan.live) do
-        if (hunt.dead[i] == nil or now - hunt.dead[i] > scan.DEAD_HOLD) then
+        -- (not one someone else is fighting)
+        if ((hunt.dead[i] == nil or now - hunt.dead[i] > scan.DEAD_HOLD) and not claimed_by_other(i, mine)) then
             local d = (m.x - px) ^ 2 + (m.y - py) ^ 2;
             if (d < bd) then best, bd = { i = i, n = m.name, x = m.x, y = m.y, live = true }, d; end
         end
@@ -193,6 +225,28 @@ function hunt.tick()
     if (bw ~= nil and hunt.name ~= nil and hunt.name:lower() ~= bw) then
         local m, hold = nearest(px, py);
         if ((m ~= nil and m.n:lower() == bw) or hold) then hunt.idx, hunt.hp, hunt.name = nil, nil, nil; end
+    end
+
+    -- about once a second: one clearly closer than the one we're on (10 yalms nearer and under two thirds as far)
+    -- takes over - unless you're fighting the one we're on (your target, or claimed by you / your party)
+    if ((hunt.idx ~= nil or hunt.hp ~= nil) and hunt.x ~= nil and now - (hunt.recheck_t or 0) >= 1.0) then
+        hunt.recheck_t = now;
+        if (not engaged(hunt.idx)) then
+            local cx, cy = hunt.x, hunt.y;
+            if (hunt.idx ~= nil and hunt.live) then
+                pcall(function () cx, cy = ent:GetLocalPositionX(hunt.idx), ent:GetLocalPositionY(hunt.idx); end);
+            end
+            local dc = math.sqrt((cx - px) ^ 2 + (cy - py) ^ 2);
+            local m = nearest(px, py);
+            if (m ~= nil and not (m.i ~= nil and m.i == hunt.idx) and not (m.hp ~= nil and m.hp == hunt.hp)) then
+                local dm = math.sqrt((m.x - px) ^ 2 + (m.y - py) ^ 2);
+                if (dm < dc - 10 and dm < dc * 0.67) then hunt.idx, hunt.hp, hunt.name = nil, nil, nil; end
+            end
+        end
+    end
+    -- the one we're on, now claimed by someone else (not yours to fight): moves on
+    if (hunt.idx ~= nil and hunt.live and not engaged(hunt.idx) and claimed_by_other(hunt.idx, ours())) then
+        hunt.idx, hunt.name = nil, nil;
     end
 
     -- the one we're on: down, gone, or still there

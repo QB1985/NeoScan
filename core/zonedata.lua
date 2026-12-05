@@ -123,7 +123,10 @@ zd.z = ztable;
 ----------------------------------------------------------------------------------------------------
 local function clean(name)
     if (name == nil) then return ''; end
-    return (name:gsub('%z.*$', ''):gsub('^%s+', ''):gsub('%s+$', ''));
+    name = name:gsub('%z.*$', ''):gsub('^%s+', ''):gsub('%s+$', '');
+    -- (a symbol the server puts before a name - an event's marker, say "?Aw'aern" - isn't part of it)
+    name = name:gsub('^[^%w]+(%w)', '%1');
+    return name;
 end
 zd.clean = clean;
 
@@ -221,6 +224,15 @@ end
 
 function zd.name_of(idx)
     return zd.by_idx[idx];
+end
+
+-- Is the entity in slot idx (its name in memory: ename) the one called name? Either its name in memory or the
+-- zone file's name for that slot will do: the server may name a mob differently from the zone file (custom
+-- content), and wide scan goes by the zone file's.
+function zd.same_mob(idx, ename, name)
+    if (name == nil) then return false; end
+    ename = clean(ename);
+    return ename == name or zd.by_idx[idx] == name;
 end
 
 ----------------------------------------------------------------------------------------------------

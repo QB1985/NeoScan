@@ -144,7 +144,7 @@ end
 ----------------------------------------------------------------------------------------------------
 local function clean_name(s)
     if (s == nil) then return nil; end
-    s = s:gsub('%z.*$', ''):gsub('^%s+', ''):gsub('%s+$', '');
+    s = s:gsub('%z.*$', ''):gsub('^%s+', ''):gsub('%s+$', ''):gsub('^[^%w]+(%w)', '%1');
     if (s == '' or s:find('[%c\128-\255]')) then return nil; end
     return s;
 end
@@ -266,6 +266,10 @@ function scan.tick()
                 if (bit.band(ent:GetRenderFlags0(i), 0x200) == 0x200 and bit.band(ent:GetSpawnFlags(i), 0x01) == 0
                         and ent:GetHPPercent(i) > 0) then
                     local name = zd.clean(ent:GetName(i));
+                    -- (named differently from the zone file - custom content: the zone file's name, when that's the
+                    -- tracked one, so it matches the list and wide scan)
+                    local fname = zd.name_of(i);
+                    if (fname ~= nil and fname ~= name and not zd.tracked(i, name) and zd.tracked(i, fname)) then name = fname; end
                     if (name ~= '' and zd.tracked(i, name) and helm.type_of(name) == nil) then
                         local x, y = ent:GetLocalPositionX(i), ent:GetLocalPositionY(i);
                         local h = ent:GetLocalPositionZ(i);
@@ -299,7 +303,7 @@ function scan.tick()
                     pcall(function ()
                         if (bit.band(ent:GetRenderFlags0(i), 0x200) == 0x200) then
                             local st = ent:GetStatus(i);
-                            gone = ent:GetHPPercent(i) == 0 or st == 2 or st == 3 or zd.clean(ent:GetName(i)) ~= m.name;
+                            gone = ent:GetHPPercent(i) == 0 or st == 2 or st == 3 or not zd.same_mob(i, ent:GetName(i), m.name);
                         elseif (px ~= nil) then
                             gone = ((m.x - px) ^ 2 + (m.y - py) ^ 2) < 38 * 38;
                         end
@@ -334,6 +338,7 @@ function scan.on_text(e)
         if (ls:find('defeat', 1, true) or ls:find('falls to the ground', 1, true)) then
             local who = nil;
             for _, pat in ipairs(DEFEAT) do who = ls:match(pat); if (who ~= nil) then break; end end
+            if (who ~= nil) then who = who:gsub('^[^%w]+(%w)', '%1'); end    -- (an event's symbol before the name)
             if (who ~= nil and who ~= '') then
                 local px, py = game.pos();
                 local best, bd = nil, math.huge;

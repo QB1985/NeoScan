@@ -44,7 +44,9 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
   shows `Regime 3/7`. "Review training regime" at the book brings it up to date. Lines are kept in
   `config\addons\neoscan\regime_chat.txt`. `/nscan regime [clear|tick]`.
 - **Nearest:** a pill on the big map that guides you (the line on the ground) to the nearest tracked target, follows
-  it, and moves on to the next nearest the moment it's defeated. Ticked HELM points that are up count as targets
+  it, and moves on to the next nearest the moment it's defeated. It switches when another target becomes clearly
+  closer (10 yalms nearer and under two thirds as far), except from the one you're fighting, and skips mobs someone
+  outside your party has claimed. Ticked HELM points that are up count as targets
   too (until they're gathered). It stays on through incursion phases. `/nscan hunt`.
 - **Party:** party and alliance members show on the maps at any distance in the zone (NeoScan asks the server where
   they are, as the game's own map does; it learns how from the game the first time you open `/map`). Right-click

@@ -102,7 +102,7 @@ end
 function game.entity_name(idx)
     local ok, n = pcall(function () return AshitaCore:GetMemoryManager():GetEntity():GetName(idx); end);
     if (not ok or n == nil) then return nil; end
-    n = n:gsub('%z.*$', '');
+    n = n:gsub('%z.*$', ''):gsub('^[^%w]+(%w)', '%1');      -- (without an event's symbol before the name)
     return n ~= '' and n or nil;
 end
 
