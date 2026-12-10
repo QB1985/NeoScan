@@ -254,12 +254,9 @@ local function draw_marks(dl, mobs, t)
                     local c = m.c or colors.mob(m.k, m.n);
                     local bob = math.sin(t * 3 + m.i) * 2.5 * S;
                     local y = sy - 6 * S + bob;
-                    -- a soft glow, then a down-pointing marker with a white edge
+                    -- a soft glow, then the marker in the chosen shape (Settings: Marker shape), with a white edge
                     dl:AddCircleFilled({ sx, y }, 13 * S, U(c, 0.16), 24);
-                    local p1, p2, p3 = { sx - 8 * S, y - 7 * S }, { sx + 8 * S, y - 7 * S }, { sx, y + 7 * S };
-                    dl:AddTriangleFilled({ p1[1] - 1.5, p1[2] - 1.5 }, { p2[1] + 1.5, p2[2] - 1.5 }, { p3[1], p3[2] + 2 }, RGBA(0, 0, 0, 0.8));
-                    dl:AddTriangleFilled(p1, p2, p3, U(c, 0.95));
-                    dl:AddLine(p1, p2, RGBA(1, 1, 1, 0.9), 1.4); dl:AddLine(p2, p3, RGBA(1, 1, 1, 0.9), 1.4); dl:AddLine(p3, p1, RGBA(1, 1, 1, 0.9), 1.4);
+                    marks.target_shape(dl, config.get('mark_shape') or 'arrow', sx, y, 8 * S, c, 1);
                     if (m.k ~= 'track') then
                         local tag = (m.k == 'nm') and 'NM' or 'PH';
                         local tw, th = imgui.CalcTextSize(tag);

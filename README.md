@@ -9,13 +9,14 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
   still work too.
 - **Every mob in the zone**, read from the game's own zone file. Custom mobs are included as well: names you add,
   and names a wide scan finds that aren't in the zone file (mobs the server spawns itself).
-- **HELM points** (Harvesting, Logging, Mining, Excavation, Clamming) are recorded as you pass them. They sit at the top of the zone list with their own WATCH ticks.
+- **HELM points** (Harvesting, Logging, Mining, Excavation, Clamming) are recorded as you pass them, shortened
+  names too ("Excav. Point", "Harv. Point"). They sit at the top of the zone list with their own WATCH ticks.
 - **Placeholders:** right-click a name, or one of its spawns, and pick **Placeholder for...**. Placeholder names
   get a flowing colour effect and *(PH NM name)* after them.
 - **NMs** stand out in their own colour with an NM tag. If MobDB is installed, NeoScan already knows which names
   are NMs. Otherwise, mark them yourself.
 - **Track** anything: a mob name, a single spawn, or a kind of HELM point. Tracked things show on the **minimap**,
-  the **big map** and the **compass**. Tracked mobs in view get a **marker over their nameplate**, and tracked HELM
+  the **big map** and the **compass**. Tracked mobs in view get a **marker over their nameplate** (pick its shape in Settings > Over the game), and tracked HELM
   points that are up get a diamond with their letter over the spot.
 - **Big map:** a window with the zone's in-game map behind everything NeoScan knows: you, your party and alliance,
   tracked mobs and HELM points, everything the last scan found, and a mob's habitat.
@@ -60,14 +61,18 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
 - **Time remaining:** when an instance or event says in the chat how long you have (incursions, Limbus, Dynamis,
   Abyssea's visitant time, extensions included), a countdown shows under the minimap.
 - **Abyssea lights:** in Abyssea, your lights show under the minimap as numbers in their lights' colours, between
-  bars, in the game's order (pearlescent, ebon, golden, silvery, azure, ruby, amber); hover one for its name. They're exact once the game reads them out (resting with /heal, or the Conflux
-  Surveyor); each "body emits a faint / mild / strong ... light" since then is added by its strength and marked
-  `~`. `?` is a light not read out yet.
+  bars, in the game's order (pearlescent, ebon, golden, silvery, azure, ruby, amber); hover one for its name.
+  They're exact once the game reads them out (resting with /heal, or the Conflux Surveyor). Each "body emits a
+  feeble / faint / mild ... light" since then is added by its strength (a feeble azure, ruby or amber is 8, a faint
+  one 16; a faint pearlescent 5) and marked `~`. `?` is a light not read out yet. Leaving Abyssea sets them to 0.
 - **Floors:** in zones with floors (more than one map), tracked mobs and habitats above or below you are dimmed with
   a small arrow, or hidden (settings: Map > Above and below you). One-map zones' hills don't count. Mobs go by where they were last seen up close; habitats learn the heights mobs are seen at.
 - **Rounded habitats:** habitat areas are drawn with smooth curved outlines (switch in Settings > Habitats).
 - **Chimes:** one sound when a tracked placeholder comes into view, a brighter one for a tracked NM.
 - **Controller:** wide scan with a button of your choice, and the whole big map , with a button legend in its corner.
+- **Placeholder timers:** a ticked placeholder gets a 5-minute countdown from when it was last defeated (seen dying,
+  or a kill in the chat), after its NM's name on the spawn's row and on the mob's row, then **Due** in green until
+  it's seen up again (or an hour passes); kept between sessions.
 - **Party in the list:** your party and alliance members in the zone head the mob list. Tick one to track them (the
   compass, a marker over them on screen, a pulsing ring on the maps), click the dot for their own colour, click the
   name to be guided to them (right click or X for the menu).

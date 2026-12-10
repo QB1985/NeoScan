@@ -455,9 +455,11 @@ function bigmap.draw()
             local w2s, s2w = canvas.draw(dl, cx0, cy0, w, h_, e,
                 view, {});
             local hover, hoverd = nil, 100;
+            local snaps = {};           -- (pins and incursion spots on screen: the crosshair settles on a near one)
             local function near(sx, sy, what)
                 local d = dist2(mx, my, sx, sy);
                 if (hov and d < hoverd) then hover, hoverd = what, d; end
+                if (what.kind == 'pin' or what.kind == 'incpt') then snaps[#snaps + 1] = { sx, sy, d }; end
             end
             local names = config.get('bigmap_names') == true;
 
@@ -822,6 +824,19 @@ function bigmap.draw()
             -- what the controller's buttons do, in a corner of the map (once you've used it here)
             if (config.get('pad_on') and bigmap.pad_used and config.get('pad_legend') ~= false) then
                 bigmap.draw_legend(dl, cx0 + 8, cy0 + h_ - 8, w - 20);
+            end
+
+            -- the controller's crosshair, let go near a pin or an incursion spot (within about 22 px): it glides onto it
+            -- (not while carrying one, and the stick moves it straight off again)
+            if (aiming and stx == 0 and sty == 0 and not (bigmap.dragpt ~= nil and bigmap.dragpt.pad)) then
+                local best = nil;
+                for _, c in ipairs(snaps) do if (c[3] < 22 * 22 and (best == nil or c[3] < best[3])) then best = c; end end
+                if (best ~= nil and best[3] > 0.25) then
+                    local k = math.min(1, dt * 14);
+                    local nx, ny = mx + (best[1] - mx) * k, my + (best[2] - my) * k;
+                    if (dist2(nx, ny, best[1], best[2]) < 0.5) then nx, ny = best[1], best[2]; end
+                    ret[1], ret[2] = (nx - cx0) / w, (ny - cy0) / h_;
+                end
             end
 
             -- the tooltip for whatever is under the mouse (or the controller's crosshair, beside it)

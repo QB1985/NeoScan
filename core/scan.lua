@@ -322,6 +322,7 @@ scan.DEAD_HOLD = 45;        -- seconds a defeated mob's scan sightings are ignor
 
 -- A tracked mob seen defeated: its last scan spot is dropped
 function scan.mark_dead(i)
+    if (scan.dead[i] == nil) then pcall(zd.note_killed, i); end     -- (for the placeholder timer: since defeated)
     scan.results[i] = nil;
     scan.dead[i] = os.time();
 end

@@ -108,7 +108,7 @@ local function changed()
 end
 
 -- The per-zone table, with every part present
-local PARTS = { 'custom', 'ph', 'ph_name', 'nm', 'notnm', 'scan', 'track', 'track_idx', 'types', 'color' };
+local PARTS = { 'custom', 'ph', 'ph_name', 'nm', 'notnm', 'scan', 'track', 'track_idx', 'types', 'color', 'killed' };
 local function ztable(zid)
     zid = zid or zd.zone;
     local z = DB[zid];
@@ -279,6 +279,16 @@ function zd.ph_of(idx, name)
     if (e ~= nil and (name == nil or e.n == nil or e.n == name)) then return e.nm; end
     if (name ~= nil) then return z.ph_name[name]; end
     return nil;
+end
+
+-- When a spawn was last seen defeated (os.time), kept with the zone's lists so it lasts between sessions
+function zd.note_killed(idx)
+    if (idx == nil) then return; end
+    ztable().killed[idx] = os.time();
+    dirty = true;
+end
+function zd.killed_at(idx)
+    return idx and ztable().killed[idx];
 end
 
 function zd.set_ph_idx(idx, name, nm)

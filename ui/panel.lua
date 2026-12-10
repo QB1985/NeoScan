@@ -469,6 +469,33 @@ local function row_is_target(name, idxs)
     return t.name ~= nil and t.name == name and (idxs == nil or #idxs == 0);
 end
 
+-- A placeholder's respawn timer: 5 minutes counting down from when it was last defeated ("4:12"), then "Due"
+-- (green) - for an hour after, or until it's seen up again; nil if there's nothing to show
+local PH_RESPAWN = 5 * 60;
+local function since_text(t)
+    if (t == nil) then return nil; end
+    local s = os.time() - t;
+    if (s < 0 or s >= PH_RESPAWN + 3600) then return nil; end
+    local left = PH_RESPAWN - s;
+    if (left <= 0) then return 'Due', true; end
+    return ('%d:%02d'):fmt(math.floor(left / 60), left % 60), false;
+end
+-- The latest defeat among a row's placeholder spawns
+local function row_since(row)
+    local z, best = zd.z(), nil;
+    for _, i in ipairs(row.idxs) do
+        local e = z.ph[i];
+        if ((row.ph ~= nil or (e ~= nil and (e.n == nil or e.n == row.name))) and (zd.is_track(row.name) or zd.is_track_idx(i))) then
+            local k = zd.killed_at(i);
+            if (scan.live[i] ~= nil) then k = nil; end          -- (up again: no timer)
+            if (k ~= nil and (best == nil or k > best)) then best = k; end
+        end
+    end
+    return best;
+end
+local TIMER_C = { 0.98, 0.80, 0.55, 1 };
+local DUE_C = { 0.45, 0.95, 0.55, 1 };
+
 local function draw_idx_rows(dl, row, x, lw, lh, rh, cbw, hit)
     local z = zd.z();
     for _, i in ipairs(row.idxs) do
@@ -496,9 +523,14 @@ local function draw_idx_rows(dl, row, x, lw, lh, rh, cbw, hit)
         local ph = own or row.ph;
         local wtext, live = where(i);
         local ww = wtext and (tw(wtext) + 8) or 0;
+        -- a ticked placeholder: how long since it was last defeated, after its NM's name
+        local since, due = nil, false;
+        if (ph and (zd.is_track_idx(i) or zd.is_track(row.name)) and not live) then since, due = since_text(zd.killed_at(i)); end
+        local sw = since and (tw(since) + 10) or 0;
         if (ph) then
-            local s = theme.fit('PH ' .. ph, rx + lw - ww - nx - 4);
+            local s = theme.fit('PH ' .. ph, rx + lw - ww - nx - 4 - sw);
             dl:AddText({ nx, ry + 3 }, u32(colors.ph()), s);
+            if (since) then dl:AddText({ nx + tw(s) + 8, ry + 3 }, u32(due and DUE_C or TIMER_C), since); end
         else
             dl:AddText({ nx, ry + 3 }, u32({ 1, 1, 1, 0.18 }), '-');
         end
@@ -512,6 +544,8 @@ local function draw_idx_rows(dl, row, x, lw, lh, rh, cbw, hit)
             local t = { ('%s  %03X  (%d)'):fmt(row.name, i, i) };
             if (own) then t[#t + 1] = 'Placeholder for ' .. own; elseif (row.ph) then t[#t + 1] = 'Placeholder for ' .. row.ph .. ' (whole name)'; end
             if (wtext) then t[#t + 1] = live and 'In view now' or ('Last wide scan: ' .. wtext); end
+            local kt, kd = since_text(zd.killed_at(i));
+            if (kt) then t[#t + 1] = kd and 'Respawn due (5 minutes since defeated)' or ('Respawns in ' .. kt); end
             t[#t + 1] = '';
             t[#t + 1] = 'Right click: track, placeholder...';
             tip(table.concat(t, '\n'));
@@ -944,6 +978,10 @@ local function tab_mobs(W)
         if (#row.idxs > 0) then theme.chevron(ldl, nx + 4, y + 4 + lh / 2, 3.5, open, u32({ 0.85, 0.83, 0.95, 0.6 }), 1.4); end
         nx = nx + 14;
         local right = 92;
+        -- a ticked placeholder: how long since one of its spawns was last defeated
+        local since, due = nil, false;
+        if (row_ph(row)) then since, due = since_text(row_since(row)); end
+        if (since) then right = right + tw(since) + 10; end
         imgui.SetCursorScreenPos({ nx - 14, y });
         imgui.InvisibleButton('##ns_nm_' .. row.name, { math.max(10, x + lw - right - nx + 14), rh });
         local hov = imgui.IsItemHovered();
@@ -952,6 +990,7 @@ local function tab_mobs(W)
         if (imgui.IsItemClicked(1)) then open_ctx('name', row.name); end
         label(ldl, nx, y + 4, row.name, { nm = row.nm, ph = row_ph(row), custom = row.custom, mob = row.mob }, x + lw - right - nx);
         if (row.lv) then ldl:AddText({ x + lw - 32 - tw(row.lv), y + 4 }, u32(C.muted), row.lv); end   -- (right-aligned, clear of the count)
+        if (since) then ldl:AddText({ x + lw - 92 - tw(since), y + 4 }, u32(due and DUE_C or TIMER_C), since); end
         local cnt = tostring(#row.idxs);
         ldl:AddText({ x + lw - 14 - tw(cnt), y + 4 }, u32({ C.muted[1], C.muted[2], C.muted[3], #row.idxs > 0 and 1 or 0.35 }), cnt);
         if (hov) then name_tip(row); end
@@ -1150,6 +1189,31 @@ local function tab_settings(W)
     if (fold('Over the game', 'overlay')) then
         theme.row_switch('##ns_mk', 'Markers over tracked mobs', 'marks_on', 'A marker over the nameplate of each tracked mob in view,\nin its colour, tagged NM or PH.');
         if (config.get('marks_on')) then
+            -- the marker's shape: a row of the shapes themselves, the chosen one lit
+            imgui.AlignTextToFramePadding();
+            imgui.TextColored(C.text, 'Marker shape');
+            do
+                local cur = config.get('mark_shape') or 'arrow';
+                local n = #marks.SHAPES;
+                local bs = math.min(30, math.floor((W - 8) / n) - 4);
+                local sx0, sy0 = imgui.GetCursorScreenPos();
+                local sdl = imgui.GetWindowDrawList();
+                for k, sh in ipairs(marks.SHAPES) do
+                    local bx = sx0 + (k - 1) * (bs + 4);
+                    imgui.SetCursorScreenPos({ bx, sy0 });
+                    local hit = imgui.InvisibleButton('##ns_mksh_' .. sh[1], { bs, bs });
+                    local hov = imgui.IsItemHovered();
+                    local on = sh[1] == cur;
+                    sdl:AddRectFilled({ bx, sy0 }, { bx + bs, sy0 + bs }, u32(on and { theme.NEON2[1], theme.NEON2[2], theme.NEON2[3], 0.22 }
+                        or (hov and { 1, 1, 1, 0.08 } or { 1, 1, 1, 0.03 })), 6);
+                    if (on) then sdl:AddRect({ bx, sy0 }, { bx + bs, sy0 + bs }, u32({ theme.NEON2[1], theme.NEON2[2], theme.NEON2[3], 0.8 }), 6, 0, 1.4); end
+                    marks.target_shape(sdl, sh[1], bx + bs / 2, sy0 + bs / 2, bs * 0.3, colors.TRACK, 1);
+                    if (hov) then tip(sh[2]); end
+                    if (hit or theme.pb_item(bx, sy0, bx + bs, sy0 + bs)) then config.set('mark_shape', sh[1]); end
+                end
+                imgui.SetCursorScreenPos({ sx0, sy0 + bs + 6 });
+                imgui.Dummy({ W, 0 });
+            end
             theme.row_slider('##ns_mks', 'Marker size', 'mark_size', 0.5, 2.5, 0.05, pct);
             theme.row_slider('##ns_mkh', 'Marker height', 'mark_lift', -3, 3, 0.1, '%.1f y', 'Raise or lower the marker (yalms). Double click for the normal height.');
         end

@@ -63,6 +63,17 @@ function helm.type_of(name)
         local tn = t.name:lower();
         if (n == tn or n:find(tn, 1, true)) then return t; end
     end
+    -- shortened names (custom points on some servers: "Excav. Point", "Harv. Point", "Log Point"...): a "...point"
+    -- whose first word starts the way one of the kinds does
+    if (n:find('point', 1, true)) then
+        local w = n:match('^(%a+)');
+        if (w ~= nil and #w >= 3) then
+            for _, t in ipairs(helm.TYPES) do
+                local tw = t.name:lower():match('^(%a+)');
+                if (tw:sub(1, #w) == w) then return t; end
+            end
+        end
+    end
     return nil;
 end
 

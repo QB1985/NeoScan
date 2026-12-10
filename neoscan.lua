@@ -14,7 +14,7 @@
 
 addon.name    = 'NeoScan';
 addon.author  = 'KS1985 (wide scan filter from filterscan by atom0s)';
-addon.version = '1.20.10';
+addon.version = '1.20.16';
 addon.desc    = 'Wide scan with a panel and a minimap: filter the list, mark NM placeholders, track mobs and HELM points.';
 addon.link    = '';
 
@@ -175,7 +175,7 @@ ashita.events.register('d3d_present', 'neoscan_present_cb', function ()
     if (incursion.on and zd.zone ~= incursion.zone) then incursion.on_zone(zd.zone); end
     pcall(incursion.sync_track);
     if (zd.zone ~= zone_was) then
-        if (zone_was ~= nil) then pcall(hunt.on_zone); pcall(follow.on_zone); pcall(habitat.flush); habitat.selected = nil; end
+        if (zone_was ~= nil) then pcall(hunt.on_zone); pcall(follow.on_zone); pcall(habitat.flush); habitat.selected = nil; pcall(lights.on_zone, zone_was, zd.zone); end
         zone_was = zd.zone;
         pcall(regime.on_zone, zd.zone);
     end

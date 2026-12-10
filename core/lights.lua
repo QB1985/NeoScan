@@ -27,8 +27,15 @@ lights.CAPS = { pearl = 230, golden = 200, silvery = 200, ebon = 200, azure = 25
 
 local WORDS = { pearlescent = 'pearl', pearl = 'pearl', ebon = 'ebon', golden = 'golden', gold = 'golden',
     silvery = 'silvery', silver = 'silvery', azure = 'azure', ruby = 'ruby', amber = 'amber' };
--- a gain's strength -> about how much (the game only says how strong)
-local STRENGTH = { faint = 8, mild = 16, strong = 32, intense = 64 };
+-- a gain's strength -> how much. Checked against the game's own readouts (resting): a feeble azure / ruby is 8,
+-- a faint ruby 16; a faint pearlescent is 5. The words go up a step each (bigger ones come from ephemeral mobs and
+-- NMs, which give double or more). The red / blue / gold-pyxis lights (azure, ruby, amber) start at "feeble";
+-- the others (pearlescent, golden, silvery, ebon) at "faint", in smaller steps.
+local STRENGTH = {
+    big   = { feeble = 8, faint = 16, mild = 32, strong = 64, intense = 128 },
+    small = { faint = 5, mild = 10, strong = 15, intense = 20 },
+};
+local KIND = { azure = 'big', ruby = 'big', amber = 'big', pearl = 'small', golden = 'small', silvery = 'small', ebon = 'small' };
 
 -- The Abyssea zones (Konschtat, Tahrongi, La Theine, Attohwa, Misareaux, Vunkerl, Altepa, Uleguerand, Grauberg)
 local ZONES = { [15] = true, [45] = true, [132] = true, [215] = true, [216] = true, [217] = true, [218] = true,
@@ -106,8 +113,15 @@ local function line(s)
     if (who ~= nil and who == me:lower()) then
         local k = WORDS[w];
         if (k == nil) then return; end
-        local add = STRENGTH[str] or 128;
+        local add = STRENGTH[KIND[k] or 'big'][str];
         local cur = L[k];
+        -- (a word not known yet: left as it is, marked about, and kept in lights_chat.txt to learn from)
+        if (add == nil) then
+            if (cur ~= nil) then cur.about = true; end
+            lights.rev = lights.rev + 1;
+            save();
+            return;
+        end
         L[k] = { n = math.min(lights.CAPS[k] or 255, ((cur and cur.n) or 0) + add), about = true, unknown = (cur == nil) or cur.unknown };
         lights.rev = lights.rev + 1;
         save();
@@ -136,6 +150,16 @@ function lights.text(k)
     if (v == nil) then return '?'; end
     if (v.unknown) then return '?+' .. v.n; end
     return (v.about and '~' or '') .. tostring(v.n);
+end
+
+-- Leaving Abyssea: the lights go (back in, they start at 0 - as the game's readout then shows)
+function lights.on_zone(from, to)
+    if (from == nil or not lights.zone(from) or lights.zone(to)) then return; end
+    local L = lights.get();
+    if (L == nil) then return; end
+    for _, k in ipairs(lights.ORDER) do L[k] = { n = 0, about = false }; end
+    lights.rev = lights.rev + 1;
+    save();
 end
 
 function lights.clear()

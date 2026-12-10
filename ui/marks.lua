@@ -298,4 +298,68 @@ function marks.level(dl, x, y, lv, s, c)
     end
 end
 
+----------------------------------------------------------------------------------------------------
+-- The marker over a tracked mob's head: its shape (Settings > Over the game > Marker shape)
+----------------------------------------------------------------------------------------------------
+marks.SHAPES = {
+    { 'arrow',    'Arrow' },
+    { 'chevron',  'Chevron' },
+    { 'diamond',  'Diamond' },
+    { 'circle',   'Circle' },
+    { 'square',   'Square' },
+    { 'star',     'Star' },
+    { 'triangle', 'Triangle' },
+    { 'cross',    'Cross' },
+};
+
+-- Each shape's outline around its centre, for a size of 1 (about 8 px at size 1.0); drawn as a fan from the
+-- centre, so a shape only needs to be seen whole from its middle (the star and the cross are)
+local SHAPE_PTS = {};
+do
+    SHAPE_PTS.arrow    = { { -1, -0.85 }, { 1, -0.85 }, { 0, 0.9 } };
+    SHAPE_PTS.chevron  = { { -1, -0.9 }, { 0, 0.05 }, { 1, -0.9 }, { 1, -0.2 }, { 0, 0.9 }, { -1, -0.2 } };
+    SHAPE_PTS.diamond  = { { 0, -1 }, { 0.8, 0 }, { 0, 1 }, { -0.8, 0 } };
+    SHAPE_PTS.square   = { { -0.75, -0.75 }, { 0.75, -0.75 }, { 0.75, 0.75 }, { -0.75, 0.75 } };
+    SHAPE_PTS.triangle = { { 0, -0.95 }, { 1, 0.8 }, { -1, 0.8 } };
+    SHAPE_PTS.cross    = { { -0.3, -1 }, { 0.3, -1 }, { 0.3, -0.3 }, { 1, -0.3 }, { 1, 0.3 }, { 0.3, 0.3 }, { 0.3, 1 },
+                           { -0.3, 1 }, { -0.3, 0.3 }, { -1, 0.3 }, { -1, -0.3 }, { -0.3, -0.3 } };
+    local st = {};
+    for k = 0, 9 do
+        local a = -math.pi / 2 + k * math.pi / 5;
+        local r = (k % 2 == 0) and 1.05 or 0.45;
+        st[#st + 1] = { math.cos(a) * r, math.sin(a) * r };
+    end
+    SHAPE_PTS.star = st;
+end
+
+-- The marker's shape at x, y: a dark edge, its colour, then a white rim. r = half its size in pixels.
+-- (the chevron's middle isn't inside it: it's drawn as two bars)
+function marks.target_shape(dl, shape, x, y, r, c, a)
+    a = a or 1;
+    local fill, rim, dark = U(c, 0.95 * a), RGBA(1, 1, 1, 0.9 * a), RGBA(0, 0, 0, 0.8 * a);
+    if (shape == 'circle') then
+        dl:AddCircleFilled({ x, y }, r * 0.85 + 1.5, dark, 20);
+        dl:AddCircleFilled({ x, y }, r * 0.85, fill, 20);
+        dl:AddCircle({ x, y }, r * 0.85, rim, 20, 1.4);
+        return;
+    end
+    local P = SHAPE_PTS[shape] or SHAPE_PTS.arrow;
+    local function at(p, grow) return { x + p[1] * (r + grow), y + p[2] * (r + grow) }; end
+    local function fan(grow, col)
+        if (shape == 'chevron') then
+            -- two bars: left (pts 1,2,5,6) and right (2,3,4,5)
+            local q = {};
+            for i, p in ipairs(P) do q[i] = at(p, grow); end
+            dl:AddTriangleFilled(q[1], q[2], q[5], col); dl:AddTriangleFilled(q[1], q[5], q[6], col);
+            dl:AddTriangleFilled(q[2], q[3], q[4], col); dl:AddTriangleFilled(q[2], q[4], q[5], col);
+            return;
+        end
+        local c0 = { x, y };
+        for i = 1, #P do dl:AddTriangleFilled(c0, at(P[i], grow), at(P[i % #P + 1], grow), col); end
+    end
+    fan(1.6, dark);
+    fan(0, fill);
+    for i = 1, #P do dl:AddLine(at(P[i], 0), at(P[i % #P + 1], 0), rim, 1.4); end
+end
+
 return marks;

@@ -82,6 +82,7 @@ local default_settings = T{
     -- over the game
     marks_on     = true;       -- a marker over tracked mobs' nameplates
     mark_size    = 1.0;
+    mark_shape   = 'arrow';    -- the marker's shape: arrow, chevron, diamond, circle, square, star, triangle, cross
     mark_lift    = -0.3;
     clear_on_zone = true;      -- leaving a zone clears its ticks (track & scan)
     inc_track    = true;       -- incursions: track the current phase's monsters and boss (without ticking them)
