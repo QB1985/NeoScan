@@ -211,7 +211,7 @@ function zd.set_zone(zid, sub)
             dirty = true;
         end
     end
-    zd.extra = {};
+    zd.extra, zd.extra_idx = {}, {};
     if (dirty) then zd.save(); end
     zd.zone, zd.sub = zid, sub or 0;
     zd.seen = {};
@@ -291,6 +291,34 @@ function zd.killed_at(idx)
     return idx and ztable().killed[idx];
 end
 
+-- A placeholder's respawn countdown: 5 minutes from its last defeat, then due for an hour (or until it's up)
+zd.PH_RESPAWN = 5 * 60;
+-- (text, due, seconds left) - nil when there's nothing to show
+function zd.respawn_text(t)
+    if (t == nil) then return nil; end
+    local s = os.time() - t;
+    if (s < 0 or s >= zd.PH_RESPAWN + 3600) then return nil; end
+    local left = zd.PH_RESPAWN - s;
+    if (left <= 0) then return 'Due', true, left; end
+    return string.format('%d:%02d', math.floor(left / 60), left % 60), false, left;
+end
+-- The tracked placeholders in this zone with a countdown or due: { idx, name, nm, text, due, left }, soonest
+-- first (live: idx -> anything, the ones up and in view - no timer)
+function zd.ph_timers(live)
+    local z = ztable();
+    local out = {};
+    for idx, t in pairs(z.killed) do
+        local name = zd.by_idx[idx];
+        local nm = zd.ph_of(idx, name);
+        if (nm ~= nil and (live == nil or live[idx] == nil) and (zd.is_track_idx(idx) or (name ~= nil and zd.is_track(name)))) then
+            local txt, due, left = zd.respawn_text(t);
+            if (txt ~= nil) then out[#out + 1] = { idx = idx, name = name, nm = nm, text = txt, due = due, left = left }; end
+        end
+    end
+    table.sort(out, function (a, b) return a.left < b.left; end);
+    return out;
+end
+
 function zd.set_ph_idx(idx, name, nm)
     local z = ztable();
     if (nm == nil or nm == '') then z.ph[idx] = nil; else z.ph[idx] = { nm = nm, n = name }; end
@@ -354,11 +382,12 @@ end
 
 -- Names tracked for now without a tick (an incursion's targets): [name] = true, or 'boss'. Not saved.
 zd.extra = {};
+zd.extra_idx = {};      -- single spawns tracked for now (Nyzul Isle's specified enemy): [idx] = true
 
 -- Is this spawn tracked (its own pin, its whole name, or for now)?
 function zd.tracked(idx, name)
     local z = ztable();
-    if (idx ~= nil and z.track_idx[idx] ~= nil) then return true; end
+    if (idx ~= nil and (z.track_idx[idx] ~= nil or zd.extra_idx[idx] ~= nil)) then return true; end
     return name ~= nil and (z.track[name] == true or zd.extra[name] ~= nil);
 end
 

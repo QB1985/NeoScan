@@ -726,7 +726,8 @@ function inc.sync_track()
             table.concat(inc.phase_mobs(), ','), tostring(inc.bonus and inc.bonus.who));
         if (inc.bonus ~= nil and inc.bonus.need ~= nil and (inc.bonus.got or 0) >= inc.bonus.need) then key = key .. ':got'; end
     end
-    if (key == synced and zd.extra == inc._ex) then return; end      -- (zoning replaces zd.extra)
+    -- (zoning replaces zd.extra; while there's no incursion, zd.extra may be someone else's - Nyzul Isle's)
+    if (key == synced and (key == 'off' or zd.extra == inc._ex)) then return; end
     synced = key;
     local ex = {};
     if (key ~= 'off') then

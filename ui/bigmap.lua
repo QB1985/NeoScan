@@ -22,6 +22,7 @@ local habitat = require('core.habitat');
 local marks   = require('ui.marks');
 local canvas  = require('ui.mapcanvas');
 local members = require('core.members');
+local nyzul   = require('core.nyzul');
 local minimap = require('ui.minimap');
 local panel   = require('ui.panel');
 local C, u32, tip = theme.C, theme.u32, theme.tip;
@@ -454,6 +455,8 @@ function bigmap.draw()
 
             local w2s, s2w = canvas.draw(dl, cx0, cy0, w, h_, e,
                 view, {});
+            -- Nyzul Isle (no map in the game): the floor's walls, doors, your path, the rune and lamps
+            if (nyzul.on and zone == nyzul.ZONE) then pcall(nyzul.draw, dl, { w2s = w2s, scale = view.zoom, S = 1.2 }); end
             local hover, hoverd = nil, 100;
             local snaps = {};           -- (pins and incursion spots on screen: the crosshair settles on a near one)
             local function near(sx, sy, what)
@@ -841,6 +844,10 @@ function bigmap.draw()
 
             -- the tooltip for whatever is under the mouse (or the controller's crosshair, beside it)
             marks.tip_at = aiming and { mx, my } or nil;
+            if (hover == nil and nyzul.on and zone == nyzul.ZONE and hov) then
+                local nl = nyzul.hover(w2s, mx, my, 144);
+                if (nl ~= nil) then marks.tip(nl, { 0.3, 0.9, 1.0, 1 }); end
+            end
             if (hover == nil and bigmap._hab_here ~= nil) then
                 marks.tip(bigmap._hab_here, marks.hue(bigmap._hab_here[1]));
             elseif (hover ~= nil) then

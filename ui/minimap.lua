@@ -17,6 +17,7 @@ local regime = require('core.regime');
 local timer  = require('core.timer');
 local lights = require('core.lights');
 local members = require('core.members');
+local nyzul  = require('core.nyzul');
 local game   = require('core.game');
 local md     = require('core.mapdata');
 local marks  = require('ui.marks');
@@ -202,7 +203,11 @@ function minimap.draw()
     local tm_on = cfg('map_timer') ~= false and timer.left() ~= nil;
     local li_on = cfg('map_lights') ~= false and lights.zone(zd.zone);
     local li_rows = li_on and (minimap._li_rows or 2) or 0;
-    local below = ((tm_on and 18 or 0) + li_rows * 18 + (cfg('map_title') and 24 or 0) + (cfg('map_grid') and 18 or 0) + (cfg('map_vana') and 18 or 0) + (cfg('map_readout') and 18 or 0)
+    -- tracked placeholders' respawn countdowns (from their last defeat), soonest first - at most 4 lines
+    local pht = (cfg('map_ph_timers') ~= false) and zd.ph_timers(scan.live) or {};
+    local nyl = nyzul.lines();      -- Nyzul Isle: the floor, its objective, the gears' rules
+    if (#pht > 4) then for k = #pht, 5, -1 do pht[k] = nil; end end
+    local below = ((tm_on and 18 or 0) + li_rows * 18 + #pht * 18 + #nyl * 18 + (cfg('map_title') and 24 or 0) + (cfg('map_grid') and 18 or 0) + (cfg('map_vana') and 18 or 0) + (cfg('map_readout') and 18 or 0)
         + (inc_on and 18 or 0) + ((inc_on and incursion.bonus ~= nil) and 18 or 0) + (reg_on and 18 * #R0.targets or 0)) * S;
     local locked = cfg('map_locked') == true;
 
@@ -315,6 +320,12 @@ function minimap.draw()
                 end
                 draw_tex_shape(dl, game, cx, cy, R - 1, s2uv_g, RGBA(1, 1, 1, tonumber(cfg('minimap_bg_alpha')) or 0.92));
             end
+        end
+
+        -- Nyzul Isle (no map in the game): the floor's walls, doors, your path, the rune and lamps
+        if (nyzul.on) then
+            pcall(nyzul.draw, dl, { w2s = function (x_, y_) local a, b = w2s(x_, y_); return cx + a, cy + b; end,
+                scale = scale, clip = { cx, cy, R - 1, cfg('map_square') == true }, S = S });
         end
 
         -- a wide scan just went out: a ring sweeps out from you
@@ -581,6 +592,22 @@ function minimap.draw()
                 marks.otext(dl, cx - twt / 2, yb, txt, col, (left <= 60 and math.floor(os.clock() * 2) % 2 == 0) and 0.55 or 1);
                 yb = yb + 18 * S;
             end
+        end
+        -- Nyzul Isle: the floor and its objective (green once it's done), what to do, the gears' rules
+        for _, ln in ipairs(nyl) do
+            local txt = theme.fit(ln[1], size - 6 * S);
+            local twn = imgui.CalcTextSize(txt);
+            marks.otext(dl, cx - twn / 2, yb, txt, ln[2], 1);
+            yb = yb + 18 * S;
+        end
+        -- placeholders' respawn countdowns: "Leaping Lizzy PH  3:12", then "Due" in green
+        for _, p in ipairs(pht) do
+            local lab = (p.nm or '?') .. ' PH  ';
+            local w1, w2 = imgui.CalcTextSize(lab), imgui.CalcTextSize(p.text);
+            local x0 = cx - (w1 + w2) / 2;
+            marks.otext(dl, x0, yb, lab, colors.ph(), 0.95);
+            marks.otext(dl, x0 + w1, yb, p.text, p.due and { 0.45, 0.95, 0.55 } or { 0.98, 0.80, 0.55 }, 1);
+            yb = yb + 18 * S;
         end
         -- Abyssea's lights: just the numbers, each in its light's colour, between dim bars ("120 | 0 | 40 | ...", in
         -- the game's order: pearl, ebon, golden, silvery, azure, ruby, amber), wrapped to the map's width if need be

@@ -43,7 +43,7 @@ local function clean_zones(t)
     local out = {};
     for zid, list in pairs(t or {}) do
         if (type(list) == 'table') then
-            for i = #list, 1, -1 do if (type(list[i]) ~= 'table' or list[i].hunt or list[i].member) then table.remove(list, i); end end
+            for i = #list, 1, -1 do if (type(list[i]) ~= 'table' or list[i].hunt or list[i].member or list[i].nyz) then table.remove(list, i); end end
             out[tonumber(zid) or zid] = list;
         end
     end
@@ -77,13 +77,13 @@ end
 
 function pins.save()
     if (DB == nil) then return; end
-    -- (the nearest-target and party guides' pins aren't kept)
+    -- (the nearest-target, party and Nyzul rune guides' pins aren't kept)
     local out = { active = ACTIVE, sets = {} };
     for i, st in ipairs(SETS) do
         local zones = {};
         for zid, l in pairs(st.pins) do
             local k = {};
-            for _, p in ipairs(l) do if (not p.hunt and not p.member) then k[#k + 1] = p; end end
+            for _, p in ipairs(l) do if (not p.hunt and not p.member and not p.nyz) then k[#k + 1] = p; end end
             if (#k > 0) then zones[zid] = k; end
         end
         out.sets[i] = { name = st.name, c = st.c, pins = zones };

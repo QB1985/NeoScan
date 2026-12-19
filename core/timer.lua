@@ -68,6 +68,14 @@ function timer.on_text(e)
                 end
                 cue = false;
             end
+            -- a cut ("Time limit has been reduced by 5 minutes." - Nyzul Isle's penalties): taken off what's left
+            if (ls:find('reduced by', 1, true)) then
+                local secs = amount(ls:match('reduced by (.*)$') or '');
+                if (secs ~= nil and timer.ends ~= nil and timer.zone == zd.zone) then timer.ends = timer.ends - secs; end
+                cue = false;
+            end
+            -- Nyzul Isle's start: "You have 30 minutes (Earth time) to complete this mission."
+            if (not cue and ls:find('%(earth time%)') and ls:find('to complete', 1, true)) then cue = true; end
             if (cue) then
                 local secs = amount(ls);
                 if (secs ~= nil) then

@@ -258,7 +258,7 @@ function scan.tick()
         live_t = now;
         local ok, ent = pcall(function () return AshitaCore:GetMemoryManager():GetEntity(); end);
         local z = zd.z();
-        local any = next(z.track) ~= nil or next(z.track_idx) ~= nil or next(zd.extra) ~= nil;
+        local any = next(z.track) ~= nil or next(z.track_idx) ~= nil or next(zd.extra) ~= nil or next(zd.extra_idx) ~= nil;
         local live = {};
         if (ok and ent ~= nil and any) then
             local px, py = game.pos();

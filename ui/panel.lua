@@ -471,15 +471,7 @@ end
 
 -- A placeholder's respawn timer: 5 minutes counting down from when it was last defeated ("4:12"), then "Due"
 -- (green) - for an hour after, or until it's seen up again; nil if there's nothing to show
-local PH_RESPAWN = 5 * 60;
-local function since_text(t)
-    if (t == nil) then return nil; end
-    local s = os.time() - t;
-    if (s < 0 or s >= PH_RESPAWN + 3600) then return nil; end
-    local left = PH_RESPAWN - s;
-    if (left <= 0) then return 'Due', true; end
-    return ('%d:%02d'):fmt(math.floor(left / 60), left % 60), false;
-end
+local function since_text(t) return zd.respawn_text(t); end
 -- The latest defeat among a row's placeholder spawns
 local function row_since(row)
     local z, best = zd.z(), nil;
@@ -1290,6 +1282,17 @@ local function tab_settings(W)
 
     end
 
+    if (fold('Nyzul Isle', 'nyzul')) then
+        theme.row_switch('##ns_nzm', 'Draw the floor', 'nyzul_map', 'Nyzul Isle has no map in the game: its walls, doors (blue until\nthe game says; open ones go), your path, the Rune of Transfer\nand lamps on the minimap and big map.');
+        if (config.get('nyzul_map') ~= false) then
+            theme.row_slider('##ns_nzw', 'Walls', 'nyzul_wall_alpha', 0.1, 1.0, 0.05, pct);
+            theme.row_slider('##ns_nzt', 'Your path', 'nyzul_trail_alpha', 0.0, 1.0, 0.05, pct);
+        end
+        theme.row_switch('##ns_nzk', 'Track the objective\'s targets', 'nyzul_track', 'Like an incursion: the mobs the floor\'s objective needs are tracked\n(every enemy, the leader, the family, or the specified enemy once a\n/check says Impossible to gauge) until it\'s complete.');
+        theme.row_switch('##ns_nzr', 'Guide to the rune when complete', 'nyzul_rune_guide', 'Once the floor\'s objective is complete, the guide line leads you back\nto the Rune of Transfer (stop it and it stays off until the next floor).');
+        theme.row_switch('##ns_nzl', 'Floor and objective under the minimap', 'nyzul_lines', 'The floor, its objective (green once done), what to do next,\nthe Archaic Gears\' rule, penalties and restrictions.');
+    end
+
     if (fold('Controller', 'pad')) then
         theme.row_switch('##ns_pad', 'Use the controller', 'pad_on', 'Controller shortcuts, and the big map while it is open:\nright stick points (a crosshair; at the edge it pans), A pins / guides (hold: move),\nX options, D-pad up / down zoom, LB / RB toggles / mob list, Y centres, B backs out.');
         theme.row_switch('##ns_padl', 'Button legend on the big map', 'pad_legend', 'What the controller\'s buttons do, in a corner of the big map\n(once you\'ve used the controller there).');
@@ -1390,6 +1393,7 @@ local function tab_map(W)
         theme.row_switch('##ns_mti', 'Zone name', 'map_title');
         theme.row_switch('##ns_mgd', 'Map grid square', 'map_grid', 'Your square on the in-game map\'s grid, e.g. (K-9), under the zone name.');
         theme.row_switch('##ns_mvt', 'Day, time and weather', 'map_vana', 'Vana\'diel\'s day and time, and the weather (once it has\nchanged or you have zoned since loading), under the map.');
+        theme.row_switch('##ns_mph', 'Placeholder timers', 'map_ph_timers', 'Tracked placeholders\' respawn countdowns (5 minutes from\ntheir last defeat, then Due), soonest first, up to 4.');
         theme.row_switch('##ns_mtm', 'Time remaining', 'map_timer', 'When an instance or event says in the chat how long you have\n("You have 82 minutes remaining...", "Time remaining: 25 minutes",\n"expelled from Dynamis in..."), a countdown under the map.\nIt goes when you leave that zone.');
         theme.row_switch('##ns_mli', 'Abyssea lights', 'map_lights', 'In Abyssea, your lights as numbers in their colours, between bars:\npearlescent | ebon | golden | silvery | azure | ruby | amber. Exact after the game reads them out (resting\nwith /heal, or the Conflux Surveyor); gains since then are added\nfrom the chat by their strength and marked ~. ? is a light not read out yet.');
         theme.row_switch('##ns_mro', 'Nearest line', 'map_readout', 'Under the map: the nearest tracked mob in view\n(NMs and placeholders first), else the nearest HELM point that is up.');

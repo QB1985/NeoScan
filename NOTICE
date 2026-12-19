@@ -44,5 +44,11 @@ It includes work from:
   format, the path search over its polygons and the funnel that pulls the path tight follow
   Recast & Detour by Mikko Mononen (zlib license).
 
+* NyzulMap by fencedin (https://gitlab.com/fencedin/nyzulmap), GNU General Public License v3: Nyzul Isle's
+  floor layouts (data/nyzul_layouts.lua: walls drawn from Sylph.Ketsui's Nyzul Isle maps, FFXIAH thread
+  56642; positions from ApRadar's map.ini, GPL-3.0), and in core/nyzul.lua its lists of enemy leaders,
+  families and ordinary Nyzul mobs, the objective, floor, gear and restriction wording, the lamp and door
+  details, and the /check rule for the specified enemy. Combined with AGPL-3.0 under GPL-3.0 section 13.
+
 * bg-wiki (www.bg-wiki.com), "CatsEyeXI Content/Crystal Warrior Incursions": the incursion zones, phases,
   kill counts, monsters, bosses, places and optional objectives in core/incursion.lua.

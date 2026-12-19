@@ -72,7 +72,8 @@ Open the game's map and the NeoScan panel comes up next to it, with the minimap 
 - **Controller:** wide scan with a button of your choice, and the whole big map , with a button legend in its corner.
 - **Placeholder timers:** a ticked placeholder gets a 5-minute countdown from when it was last defeated (seen dying,
   or a kill in the chat), after its NM's name on the spawn's row and on the mob's row, then **Due** in green until
-  it's seen up again (or an hour passes); kept between sessions.
+  it's seen up again (or an hour passes); kept between sessions. The countdowns also show under the minimap
+  (soonest first, up to 4; Map > Under the minimap > Placeholder timers).
 - **Party in the list:** your party and alliance members in the zone head the mob list. Tick one to track them (the
   compass, a marker over them on screen, a pulsing ring on the maps), click the dot for their own colour, click the
   name to be guided to them (right click or X for the menu).
@@ -130,6 +131,33 @@ picks a row, left / right picks WATCH, COLOR or the name; **A** ticks / unticks,
 - **Compass** along the top of the screen: N / E / S / W where the camera faces, with a dot for each tracked mob.
   The closer it is, the bigger the dot. Dots are hollow when the mob is only known from a scan. Size, place, field of
   view and dot range are in Settings.
+
+## Nyzul Isle
+
+The game has no map of Nyzul Isle, so NeoScan draws one as you go, on the minimap and the big map:
+
+- **The floor's walls**, for whichever of Nyzul's six layouts you're on, and its **doors**: blue until the game says
+  whether they're open (open ones go, closed ones turn to wall).
+- **Your path** this floor, where you arrived, the **Rune of Transfer** (it pulses green once the objective's done) and
+  the **lamps**, lettered A, B, C... the same letters for everyone in the party.
+
+Under the minimap: the floor and its **objective** (green once complete), what to do next, the Archaic Gears' rule, and
+any penalties or restrictions. The run's **time remaining** counts down too, and penalties take time off it.
+
+The objective's targets are **tracked** for you, like an incursion's (markers, compass, Nearest):
+
+| Objective | Tracked |
+|---|---|
+| Eliminate all enemies | Every enemy on the floor (not Archaic Gears) |
+| Eliminate the enemy leader | The leader |
+| Eliminate specified enemies | The families it can be, then just the one that checks *Impossible to gauge* when you /check it |
+| Eliminate specified enemy | The one ordinary mob that checks *Impossible to gauge* (/check them to find it) |
+
+Once the objective's complete, the **guide line leads you back to the Rune of Transfer** (stop it and it stays off
+until the next floor).
+
+All of this is under Settings > Nyzul Isle. The layouts and the know-how come from **NyzulMap** by fencedin (see
+Credits).
 
 ## Wide scan
 
@@ -193,6 +221,7 @@ The big map opens by itself while the game's map is open (and closes with it), o
 - `config\addons\neoscan\incursion.lua`, `regime.lua`: incursion places you moved, the training regime you're on.
 - `config\addons\neoscan\lights.lua`: your Abyssea lights, per character.
 - `config\addons\neoscan\incursion_chat.txt`, `regime_chat.txt`, `lights_chat.txt`: the chat lines they read (for fixing the wording).
+- `addons\neoscan\data\nyzul_layouts.lua`: Nyzul Isle's six floor layouts, from NyzulMap (GPL-3.0).
 - `addons\neoscan\sounds\ph.wav` and `nm.wav`: the chimes. Swap in your own 16-bit WAVs if you like.
 - `addons\neoscan\images\map_fade.png` and `map_arrow.png`: the minimap's soft-fade backdrop and the player arrow,
   from YunaUI (GPL-3.0).
@@ -212,6 +241,8 @@ The big map opens by itself while the game's map is open (and closes with it), o
 - **trainmon** by onimitch: the wording of the training regime lines in the chat.
 - **TeX Gyre Adventor** by GUST (GUST Font License): the map font, the same one YunaUI uses.
 - **xiNavmeshes** (LandSandBoat, GPL-2.0): the navigation meshes behind the walkable guide path (see NOTICE).
+- **NyzulMap** by fencedin (GPL-3.0): Nyzul Isle's floor layouts (walls from Sylph.Ketsui's maps, positions from ApRadar)
+  and what it learnt about the floors' objectives, leaders, families, lamps and doors (see NOTICE).
 
 ## License
 

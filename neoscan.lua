@@ -14,7 +14,7 @@
 
 addon.name    = 'NeoScan';
 addon.author  = 'KS1985 (wide scan filter from filterscan by atom0s)';
-addon.version = '1.20.16';
+addon.version = '1.21.1';
 addon.desc    = 'Wide scan with a panel and a minimap: filter the list, mark NM placeholders, track mobs and HELM points.';
 addon.link    = '';
 
@@ -35,6 +35,7 @@ local regime = require('core.regime');
 local timer  = require('core.timer');
 local lights = require('core.lights');
 local keys   = require('core.keys');
+local nyzul  = require('core.nyzul');
 local hunt   = require('core.hunt');
 local follow = require('core.follow');
 local marks  = require('ui.marks');
@@ -133,6 +134,7 @@ ashita.events.register('text_in', 'neoscan_text_in_cb', function (e)
     local ok, err = pcall(incursion.on_text, e);
     if (not ok and not incursion._err) then incursion._err = true; say('incursion error: ' .. tostring(err)); end
     pcall(timer.on_text, e);
+    pcall(nyzul.on_text, e);
     pcall(lights.on_text, e);
     pcall(scan.on_text, e);
     local ok2, err2 = pcall(regime.on_text, e);
@@ -174,6 +176,7 @@ ashita.events.register('d3d_present', 'neoscan_present_cb', function ()
     pins.tick();
     if (incursion.on and zd.zone ~= incursion.zone) then incursion.on_zone(zd.zone); end
     pcall(incursion.sync_track);
+    do local ok, err = pcall(nyzul.tick); if (not ok and not nyzul._terr) then nyzul._terr = true; say('Nyzul error: ' .. tostring(err)); end end
     if (zd.zone ~= zone_was) then
         if (zone_was ~= nil) then pcall(hunt.on_zone); pcall(follow.on_zone); pcall(habitat.flush); habitat.selected = nil; pcall(lights.on_zone, zone_was, zd.zone); end
         zone_was = zd.zone;
